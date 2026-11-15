@@ -1,5 +1,5 @@
 import { DeleteAccountFlow } from '@/features/settings';
-import { ensureSession } from '@/lib/auth';
+import { ensureSession } from '@/infrastructure/composition/factory';
 import { SkeletonCard } from '@/shared/components';
 import {
   Card,

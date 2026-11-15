@@ -18,7 +18,7 @@ type FileReturn<K extends FileReturnType> = {
 };
 
 export type GetFileQuery<T extends FileReturnType> = {
-  fileName: string;
+  key: string;
   returnType: T;
   onProgressUpdate?: (progress: ProgressUpdate) => void;
 };
@@ -29,7 +29,7 @@ export type GetFileResult<T extends FileReturnType> = ServiceResult<
 >;
 
 export type UploadFileInput<T> = {
-  fileName: string;
+  key: string;
   contentType?: string;
   contentLength?: number;
   content: Iterable<T> | AsyncIterable<T>;
@@ -37,3 +37,13 @@ export type UploadFileInput<T> = {
 };
 
 export type UploadFileResult = ServiceResult<void, { message: string }>;
+
+export type GetSignedUrlParams = {
+  key: string;
+  contentType: string;
+  contentLength: number;
+};
+export type GetSignedUrlResult = ServiceResult<
+  { url: string },
+  { message: string }
+>;

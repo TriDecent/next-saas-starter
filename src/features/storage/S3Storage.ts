@@ -1,14 +1,20 @@
 import type { IBaseExecutor } from '@/infrastructure/executors';
 import { getErrorMessage } from '@/shared/utils';
-import { GetObjectCommand, type S3Client } from '@aws-sdk/client-s3';
-import { ReadableStream } from 'stream/web';
-
+import {
+  GetObjectCommand,
+  PutObjectCommand,
+  type S3Client,
+} from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Readable } from 'stream';
+import { ReadableStream } from 'stream/web';
 import type {
   FileReturnType,
   GetFileQuery,
   GetFileResult,
+  GetSignedUrlParams,
+  GetSignedUrlResult,
   ProgressUpdate,
   UploadFileInput,
   UploadFileResult,
@@ -18,18 +24,41 @@ import type { IStorage } from './IStorage';
 type S3StorageDependencies = {
   client: S3Client;
   executor: IBaseExecutor;
+  config: S3StorageConfig;
+};
+
+type S3StorageConfig = {
   bucket: string;
+  uploadUrlExpiresInSeconds: number;
 };
 
 export class S3Storage implements IStorage {
   private readonly _client: S3StorageDependencies['client'];
   private readonly _executor: S3StorageDependencies['executor'];
-  private readonly _bucket: S3StorageDependencies['bucket'];
+  private readonly _config: S3StorageDependencies['config'];
 
-  constructor({ client, executor, bucket }: S3StorageDependencies) {
+  constructor({ client, executor, config }: S3StorageDependencies) {
     this._client = client;
     this._executor = executor;
-    this._bucket = bucket;
+    this._config = config;
+  }
+
+  getSignedUploadUrl(params: GetSignedUrlParams): Promise<GetSignedUrlResult> {
+    return this._executor.runSafely(async () => {
+      const url = await getSignedUrl(
+        this._client,
+        new PutObjectCommand({
+          Bucket: this._config.bucket,
+          Key: params.key,
+          ContentType: params.contentType,
+          ContentLength: params.contentLength,
+          IfNoneMatch: '*',
+        }),
+        { expiresIn: this._config.uploadUrlExpiresInSeconds }
+      );
+
+      return { url };
+    }, this.handleError);
   }
 
   uploadFile<T>(input: UploadFileInput<T>): Promise<UploadFileResult> {
@@ -37,8 +66,8 @@ export class S3Storage implements IStorage {
       const upload = new Upload({
         client: this._client,
         params: {
-          Bucket: this._bucket,
-          Key: input.fileName,
+          Bucket: this._config.bucket,
+          Key: input.key,
           Body: Readable.from(input.content),
           ContentType: input.contentType,
           ContentLength: input.contentLength,
@@ -54,18 +83,19 @@ export class S3Storage implements IStorage {
     }, this.handleError);
   }
 
-  getFile(query: GetFileQuery<'string'>): Promise<GetFileResult<'string'>>;
-  getFile(
+  downloadFile(query: GetFileQuery<'string'>): Promise<GetFileResult<'string'>>;
+  downloadFile(
     query: GetFileQuery<'readableStream'>
   ): Promise<GetFileResult<'readableStream'>>;
-  getFile(
+  downloadFile(
     query: GetFileQuery<FileReturnType>
   ): Promise<GetFileResult<FileReturnType>> {
     return this._executor.runSafely(async () => {
       const response = await this._client.send(
         new GetObjectCommand({
-          Bucket: this._bucket,
-          Key: query.fileName,
+          Bucket: this._config.bucket,
+          Key: query.key,
+          IfNoneMatch: '*',
         })
       );
 

@@ -15,11 +15,13 @@ import {
   AuthenticatedExecutor,
   BaseExecutor,
 } from '@/infrastructure/executors';
-
-import { auth, ensureSession } from '@/lib/auth';
+import { auth } from '@/lib/auth';
 import { ENV } from '@/lib/env';
 import { s3Client } from '@/lib/s3';
+import { ROUTES } from '@/shared/constants';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { NextRequest, NextResponse } from 'next/server';
 import { cache } from 'react';
 
 export const getUserService = cache(async (callbackUrl: string) => {
@@ -95,6 +97,35 @@ export const getStorageService = cache(
     new S3Storage({
       client: s3Client,
       executor: new BaseExecutor(),
-      bucket: ENV.R2_BUCKET_NAME,
+      config: {
+        bucket: ENV.R2_BUCKET_NAME,
+        uploadUrlExpiresInSeconds: ENV.R2_UPLOAD_URL_EXPIRES_IN_SECONDS,
+      },
     })
+);
+
+export const ensureSession = cache(
+  async (headers: Headers, callbackUrl: string) => {
+    const session = await auth.api.getSession({ headers });
+
+    if (session) return session;
+
+    const searchParams = new URLSearchParams({ callbackUrl });
+
+    redirect(`${ROUTES.auth.href}?${searchParams.toString()}`);
+  }
+);
+
+export const ensureSessionFromRequest = cache(
+  async (request: NextRequest): Promise<NextResponse> => {
+    const session = await auth.api.getSession({ headers: request.headers });
+
+    if (session) return NextResponse.next();
+
+    const callbackUrl = `${request.nextUrl.pathname}?${request.nextUrl.searchParams.toString()}`;
+    const redirectTo = new URL(ROUTES.auth.href, request.nextUrl);
+    redirectTo.searchParams.set('callbackUrl', callbackUrl.toString());
+
+    return NextResponse.redirect(redirectTo);
+  }
 );

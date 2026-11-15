@@ -63,6 +63,7 @@ const envSchema = z.object({
   R2_SECRET_ACCESS_KEY: requiredString,
   R2_ENDPOINT: z.url(),
   R2_BUCKET_NAME: requiredString,
+  R2_UPLOAD_URL_EXPIRES_IN_SECONDS: z.coerce.number(),
 });
 
 export const ENV = envSchema.parse(process.env);

@@ -1,7 +1,8 @@
-import { auth, ensureSessionFromRequest } from '@/lib/auth';
+import { auth } from '@/lib/auth';
 import { ROUTES } from '@/shared/constants';
 import type { NextRequest, ProxyConfig } from 'next/server';
 import { NextResponse } from 'next/server';
+import { ensureSessionFromRequest } from './infrastructure/composition/factory';
 
 export const config: ProxyConfig = {
   matcher: ['/auth/:path*', '/settings/:path*', '/admin/:path*'],
