@@ -6,6 +6,7 @@ import { FeedbackService } from '@/features/feedback/server';
 import { InvService } from '@/features/invitations/server';
 import { getOrgRepo } from '@/features/organizations/repo';
 import { OrganizationService } from '@/features/organizations/server';
+import { S3Storage } from '@/features/storage';
 import { SubscriptionService } from '@/features/subscription/server';
 import { PrismaUserRepository } from '@/features/user/repo';
 import { UserService } from '@/features/user/server';
@@ -16,6 +17,8 @@ import {
 } from '@/infrastructure/executors';
 
 import { auth, ensureSession } from '@/lib/auth';
+import { ENV } from '@/lib/env';
+import { s3Client } from '@/lib/s3';
 import { headers } from 'next/headers';
 import { cache } from 'react';
 
@@ -85,4 +88,13 @@ const loadUserSession = cache(async (callbackUrl: string) => {
 export const getFeedbackService = cache(
   async () =>
     new FeedbackService(new PrismaFeedbackRepository(), new BaseExecutor())
+);
+
+export const getStorageService = cache(
+  async () =>
+    new S3Storage({
+      client: s3Client,
+      executor: new BaseExecutor(),
+      bucket: ENV.R2_BUCKET_NAME,
+    })
 );
