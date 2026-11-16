@@ -1,6 +1,7 @@
 export { AvatarSkeleton } from './AvatarSkeleton';
 export { ErrorBlock } from './ErrorBlock';
 export { Loading } from './Loading';
+export { MediaSlider } from './MediaSlider';
 export { MiniLoader } from './MiniLoading';
 export { PageLayout } from './PageLayout';
 export { PasswordField } from './PasswordField';
