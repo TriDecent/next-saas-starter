@@ -52,7 +52,7 @@ export const signupOptions = {
   rateLimit: restrictiveRateLimitSettings,
 } as const satisfies ProtectSignupOptions<[]>;
 
-export const tokenBucketOptions = {
+export const sendEmailBucketOptions = {
   mode: arcjetMode,
   capacity: 3,
   refillRate: 1,
@@ -66,3 +66,10 @@ export const tokenBucketOptions = {
        `email` value was empty */
   characteristics: ['emailId'],
 } as const satisfies TokenBucketRateLimitOptions<['emailId']>;
+
+export const uploadImgBucketOption = {
+  mode: arcjetMode,
+  capacity: 15,
+  refillRate: 5,
+  interval: '30m',
+} as const satisfies TokenBucketRateLimitOptions<[]>;

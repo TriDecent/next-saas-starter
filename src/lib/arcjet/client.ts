@@ -13,8 +13,9 @@ import {
   extremeRestrictiveRateLimitSettings,
   laxRateLimitSettings,
   restrictiveRateLimitSettings,
+  sendEmailBucketOptions,
   signupOptions,
-  tokenBucketOptions,
+  uploadImgBucketOption,
 } from './configs';
 
 const ARCJET_KEY = ENV.ARCJET_KEY;
@@ -71,5 +72,11 @@ export const ajSignup = lazySingleton(() =>
 export const ajEmailSend = lazySingleton(() =>
   getAjAnonymous()
     .withRule(detectBot(botSettings))
-    .withRule(tokenBucket(tokenBucketOptions))
+    .withRule(tokenBucket(sendEmailBucketOptions))
+);
+
+export const ajUploadImg = lazySingleton(() =>
+  getAjAnonymous()
+    .withRule(detectBot(botSettings))
+    .withRule(tokenBucket(uploadImgBucketOption))
 );

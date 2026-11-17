@@ -52,7 +52,6 @@ export class S3Storage implements IStorage {
           Key: params.key,
           ContentType: params.contentType,
           ContentLength: params.contentLength,
-          IfNoneMatch: '*',
         }),
         { expiresIn: this._config.uploadUrlExpiresInSeconds }
       );
