@@ -7,10 +7,10 @@ import { request } from '@arcjet/next';
 import type { GetSignedUrlResult } from '../dtos';
 import { ImgUploadInputSchema, type ImgUploadInput } from './schema';
 
-type GetUploadUrlSuccessPayload = Extract<
+type GetUploadUrlSuccessPayload = (Extract<
   GetSignedUrlResult,
   { type: 'success' }
->['payload'][];
+>['payload'] & { key: string })[];
 type GetUploadUrlErrorPayload = Extract<
   GetSignedUrlResult,
   { type: 'error' }
@@ -30,27 +30,32 @@ export async function createImgUploadUrlAction(
       payload: { message: 'Invalid image upload request.' },
     };
 
-  const { imgs, prefix } = parsed.data;
+  const { images, prefix } = parsed.data;
 
-  return createImgUploadUrl({ imgs, prefix });
+  return createImgUploadUrl({ images, prefix });
 }
 
 async function createImgUploadUrl({
-  imgs,
+  images: imgs,
   prefix,
 }: ImgUploadInput): Promise<GetImgUploadUrlResult> {
   const [service, req] = await Promise.all([getStorageService(), request()]);
 
   const result = await Promise.all(
-    imgs.map(img => {
+    imgs.map(async img => {
       const ext = [...img.mimeType].toSpliced(0, 'image/'.length).join('');
       const fileName = `${crypto.randomUUID()}.${ext}`;
 
-      return service.getSignedUploadUrl({
-        key: prefix ? `${prefix}/${fileName}` : fileName,
+      const key = prefix ? `${prefix}/${fileName}` : fileName;
+
+      const getResult = await service.getSignedUploadUrl({
+        key,
         contentLength: img.contentLength,
         contentType: img.mimeType,
       });
+      if (getResult.type === 'error') return getResult;
+
+      return { ...getResult, payload: { ...getResult.payload, key } };
     })
   );
 
@@ -69,6 +74,6 @@ async function createImgUploadUrl({
   return {
     type: 'success',
     payload: (result as Extract<(typeof result)[number], { type: 'success' }>[]) // result can't be narrowed to success type, so we need to assert it
-      .map(({ payload: { url } }) => ({ url })),
+      .map(({ payload: { url, key } }) => ({ url, key })),
   };
 }

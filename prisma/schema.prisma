@@ -211,6 +211,8 @@ enum SubscriptionStatus {
   past_due
   paused
   trialing
+
+  @@map("subscription_status")
 }
 
 enum FeedbackType {
@@ -226,7 +228,38 @@ model Feedback {
   id      String       @id @default(uuid())
   type    FeedbackType
   message String       @db.VarChar(1000)
-  pageUrl String
+  pageUrl String       @map("page_url")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  images FeedbackImages[]
 
   @@map("feedbacks")
+}
+
+model FeedbackImages {
+  feedbackId String   @map("feedback_id")
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  imageId String @map("image_id")
+  image   Image  @relation(fields: [imageId], references: [id], onDelete: Cascade)
+
+  order Int @default(0)
+
+  @@id([feedbackId, imageId])
+  @@unique([imageId]) //  an image can only be associated with one feedback
+  @@map("feedback_images")
+}
+
+model Image {
+  id       String @id @default(ulid())
+  key      String @unique()
+  mimeType String @map("mime_type")
+  size     Int
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  feedbacks FeedbackImages[]
+
+  @@map("images")
 }

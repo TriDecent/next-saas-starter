@@ -12,7 +12,7 @@ export const MAX_IMG_SIZE = 5 * 1024 * 1024; // 5MB
 export const MAX_IMG_COUNT = 5;
 
 export const ImgUploadInputSchema = z.object({
-  imgs: z
+  images: z
     .array(
       z.object({
         mimeType: z.literal(Object.values(ALLOWED_IMAGE_TYPES)),
