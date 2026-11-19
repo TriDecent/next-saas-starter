@@ -12,9 +12,12 @@ import {
 import { GiConfirmed } from 'react-icons/gi';
 import { MiniLoader } from '../MiniLoading';
 
-type BaseFormLayoutProps<T extends FieldValues> = {
-  methods: UseFormReturn<T>;
-  onSubmit: SubmitHandler<T>;
+type BaseFormLayoutProps<
+  TFieldValues extends FieldValues,
+  TTransformedValues extends FieldValues = TFieldValues,
+> = {
+  methods: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
+  onSubmit: SubmitHandler<TTransformedValues>;
   children: ReactNode;
   error?: string;
   animationRef?: RefObject<HTMLFormElement>;
@@ -24,7 +27,10 @@ type BaseFormLayoutProps<T extends FieldValues> = {
   shouldRenderSubmitButton?: boolean;
 };
 
-export function BaseFormLayout<T extends FieldValues>({
+export function BaseFormLayout<
+  TFieldValues extends FieldValues,
+  TTransformedValues extends FieldValues = TFieldValues,
+>({
   methods,
   onSubmit,
   error,
@@ -34,7 +40,7 @@ export function BaseFormLayout<T extends FieldValues>({
   submit: submit = 'Confirm',
   className,
   shouldRenderSubmitButton = true,
-}: BaseFormLayoutProps<T>) {
+}: BaseFormLayoutProps<TFieldValues, TTransformedValues>) {
   const combinedErrors = [
     ...(error ? [{ message: error }] : []),
     ...(Object.values(methods.formState.errors) as { message: string }[]),

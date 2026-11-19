@@ -11,10 +11,15 @@ export type ActionState<TData, TError> =
 
 export function useActionForm<
   TResponse extends ActionState<unknown, unknown>,
-  TPayload extends FieldValues,
+  TFieldValues extends FieldValues,
+  TTransformedValues extends FieldValues = TFieldValues,
+  TActionPayload = TTransformedValues,
 >(params: {
-  formConfiguration: UseFormProps<TPayload>;
-  action: (state: Awaited<TResponse>, payload: TPayload) => Promise<TResponse>;
+  formConfiguration: UseFormProps<TFieldValues, unknown, TTransformedValues>;
+  action: (
+    state: Awaited<TResponse>,
+    payload: TActionPayload
+  ) => Promise<TResponse>;
   initialState: Awaited<TResponse>;
   onFormSuccess: (s: Extract<TResponse, { type: 'success' }>) => void;
   onFormError: (s: Extract<TResponse, { type: 'error' }>) => void;
@@ -29,7 +34,9 @@ export function useActionForm<
     onFormPending,
   } = params;
 
-  const methods = useForm(formConfiguration);
+  const methods = useForm<TFieldValues, unknown, TTransformedValues>(
+    formConfiguration
+  );
   const [state, dispatch, isPending] = useActionState(action, initialState);
   const animationScope = useShakeError(methods.formState.errors);
   const hadPendingRef = useRef(false);
