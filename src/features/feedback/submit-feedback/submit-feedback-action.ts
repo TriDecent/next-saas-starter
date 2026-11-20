@@ -10,7 +10,7 @@ import { request } from '@arcjet/next';
 import type { CreateFeedbackInput } from '../repo';
 import { SubmitFeedbackSchema } from './schema';
 
-type SubmitFeedbackState = ActionState<void, { message: string }>;
+export type SubmitFeedbackState = ActionState<void, { message: string }>;
 
 export async function submitFeedbackFormAction(
   state: SubmitFeedbackState,
@@ -20,7 +20,13 @@ export async function submitFeedbackFormAction(
   if (!parsed.success)
     return { type: 'error', payload: { message: 'Invalid input' } };
 
-  const result = await submitFeedbackAction(parsed.data);
+  const result = await submitFeedbackAction({
+    ...parsed.data,
+    images: parsed.data.images?.map(image => ({
+      ...image,
+      size: image.contentLength,
+    })),
+  });
 
   return result.type === 'success' ? { ...result, payload: undefined } : result;
 }

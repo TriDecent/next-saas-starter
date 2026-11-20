@@ -1,6 +1,7 @@
 'use client';
 
 import { FeedbackType } from '@/generated/prisma/enums';
+import { apiClient } from '@/lib/client';
 import { CopyText } from '@/shared/components/client';
 import {
   BaseFormLayout,
@@ -19,6 +20,7 @@ import {
   SelectLabel,
 } from '@/shared/components/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
 import {
   Bug,
   CopyIcon,
@@ -31,20 +33,139 @@ import { startTransition } from 'react';
 import { useWatch } from 'react-hook-form';
 import { FiMessageSquare } from 'react-icons/fi';
 import { toast } from 'sonner';
+import { createUploadFeedbackImgsUrlAction } from './create-upload-feedback-imgs-url-action';
+import { ImagePicker } from './FeedbackImagePicker';
 import {
   MAX_FEEDBACK_LENGTH,
-  SubmitFeedbackSchema,
-  type SubmitFeedback,
+  SubmitFeedbackFormSchema,
+  type SubmitFeedbackFormInput,
+  type SubmitFeedbackFormOutput,
+  type SubmitFeedbackInput,
 } from './schema';
-import { submitFeedbackFormAction } from './submit-feedback-action';
+import {
+  submitFeedbackFormAction,
+  type SubmitFeedbackState,
+} from './submit-feedback-action';
+
+type UploadImgsInput = { imgs: File[] };
+
+function useUploadImages({
+  onSuccess,
+  onError,
+  onPending,
+}: {
+  onSuccess: () => void;
+  onError: (error: Error) => void;
+  onPending: () => void;
+}) {
+  const uploadImgsMutation = useMutation({
+    mutationFn: async ({ imgs }: UploadImgsInput) => {
+      const uploadUrlResult = await createUploadFeedbackImgsUrlAction({
+        images: imgs.map(img => ({
+          mimeType: img.type,
+          contentLength: img.size,
+        })),
+      });
+
+      if (uploadUrlResult.type === 'error')
+        throw new Error(uploadUrlResult.payload.message);
+
+      await Promise.all(
+        uploadUrlResult.payload.map(({ url }, index) =>
+          apiClient.put(url, imgs[index], {
+            headers: { 'Content-Type': imgs[index].type },
+          })
+        )
+      );
+
+      return uploadUrlResult.payload;
+    },
+    onMutate: () => onPending(),
+    onSuccess: () => onSuccess(),
+    onError: error => onError(error),
+  });
+
+  return { uploadImgsMutation };
+}
 
 export function FeedbackForm() {
-  const formState = useActionForm({
+  const { formState } = useFeedbackForm();
+  const { uploadImgsMutation } = useUploadImages({
+    onPending: () => {
+      toast.loading('Uploading images...', {
+        id: 'upload-feedback-images',
+        description: 'Please wait while we upload your images.',
+      });
+    },
+    onSuccess: () => {
+      toast.success('Images uploaded successfully!', {
+        id: 'upload-feedback-images',
+        description: 'Your images have been uploaded successfully.',
+      });
+    },
+    onError: error => {
+      toast.error('Failed to upload images. Please try again later.', {
+        id: 'upload-feedback-images',
+        description: error.message,
+      });
+    },
+  });
+
+  return (
+    <BaseFormLayout
+      {...formState}
+      animationRef={formState.animationScope}
+      onSubmit={async data => {
+        const uploadedImages =
+          data.imageFiles.length > 0
+            ? await uploadImgsMutation.mutateAsync({
+                imgs: data.imageFiles,
+              })
+            : [];
+        const actionPayload = {
+          type: data.type,
+          message: data.message,
+          pageUrl: data.pageUrl,
+          images: data.imageFiles.map((file, index) => ({
+            key: uploadedImages[index].key,
+            mimeType: file.type,
+            contentLength: file.size,
+          })),
+        } satisfies SubmitFeedbackInput;
+
+        startTransition(() => formState.dispatch(actionPayload));
+      }}
+      error={
+        formState.state.type === 'error'
+          ? formState.state.payload.message
+          : undefined
+      }
+    >
+      <FeedbackTypeSelect />
+      <MessageTextarea />
+      <PageUrlInput />
+      <ImagePicker />
+    </BaseFormLayout>
+  );
+}
+
+function useFeedbackForm() {
+  const formState = useActionForm<
+    SubmitFeedbackState,
+    SubmitFeedbackFormInput,
+    SubmitFeedbackFormOutput,
+    SubmitFeedbackInput
+  >({
     action: submitFeedbackFormAction,
     initialState: { type: 'initial' },
     formConfiguration: {
-      resolver: zodResolver(SubmitFeedbackSchema),
-      defaultValues: { message: '', type: 'General', pageUrl: '' } as const,
+      resolver: zodResolver(SubmitFeedbackFormSchema),
+      defaultValues: {
+        message: '',
+        type: 'General',
+        pageUrl: '',
+        imageFiles: [],
+      } as const,
       mode: 'onTouched',
     },
     onFormSuccess: () => {
@@ -69,24 +190,7 @@ export function FeedbackForm() {
     },
   });
 
-  return (
-    <BaseFormLayout
-      {...formState}
-      animationRef={formState.animationScope}
-      onSubmit={data => {
-        startTransition(() => formState.dispatch(data));
-      }}
-      error={
-        formState.state.type === 'error'
-          ? formState.state.payload.message
-          : undefined
-      }
-    >
-      <FeedbackTypeSelect />
-      <MessageTextarea />
-      <PageUrlInput />
-    </BaseFormLayout>
-  );
+  return { formState };
 }
 
 function MessageTextarea() {
@@ -119,7 +223,9 @@ function MessageTextarea() {
 }
 
 function CopyMessageButton() {
-  const message = useWatch<SubmitFeedback>({ name: 'message' });
+  const message = useWatch<SubmitFeedbackFormInput, 'message'>({
+    name: 'message',
+  });
 
   return (
     <CopyText text={message} onSuccess={'Copy successful!'} className=''>
@@ -129,7 +235,9 @@ function CopyMessageButton() {
 }
 
 function MessageCharCounter() {
-  const message = useWatch<SubmitFeedback>({ name: 'message' });
+  const message = useWatch<SubmitFeedbackFormInput, 'message'>({
+    name: 'message',
+  });
   const currentLength = message.length;
 
   return (

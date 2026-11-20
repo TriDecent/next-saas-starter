@@ -19,7 +19,7 @@ ALTER TABLE "subscriptions" DROP COLUMN "status",
 ADD COLUMN     "status" "subscription_status" NOT NULL DEFAULT 'incomplete';
 
 -- DropEnum
-DROP TYPE "SubscriptionStatus";
+DROP TYPE IF EXISTS "SubscriptionStatus";
 
 -- CreateTable
 CREATE TABLE "feedback_images" (

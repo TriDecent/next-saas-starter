@@ -1,6 +1,3 @@
--- CreateEnum
-CREATE TYPE "SubscriptionStatus" AS ENUM ('canceled', 'unpaid', 'active', 'incomplete', 'incomplete_expired', 'past_due', 'paused', 'trialing');
-
--- AlterTable
-ALTER TABLE "subscriptions" DROP COLUMN "status",
-ADD COLUMN     "status" "SubscriptionStatus" NOT NULL DEFAULT 'incomplete';
+-- Intentionally empty.
+-- The final database schema uses "subscription_status",
+-- as created by the preceding migration and mapped in schema.prisma.

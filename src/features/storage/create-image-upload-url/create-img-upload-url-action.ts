@@ -32,17 +32,23 @@ export async function createImgUploadUrlAction(
 
   const { images, prefix } = parsed.data;
 
+  const decision = await ajUploadImg.protect(await request(), {
+    action: 'upload-img',
+    requested: images.length,
+  });
+  if (decision.isDenied()) handleDeniedInServerAction(decision);
+
   return createImgUploadUrl({ images, prefix });
 }
 
 async function createImgUploadUrl({
-  images: imgs,
+  images,
   prefix,
 }: ImgUploadInput): Promise<GetImgUploadUrlResult> {
-  const [service, req] = await Promise.all([getStorageService(), request()]);
+  const service = await getStorageService();
 
   const result = await Promise.all(
-    imgs.map(async img => {
+    images.map(async img => {
       const ext = [...img.mimeType].toSpliced(0, 'image/'.length).join('');
       const fileName = `${crypto.randomUUID()}.${ext}`;
 
@@ -64,12 +70,6 @@ async function createImgUploadUrl({
       type: 'error',
       payload: { message: 'Try to upload images again.' },
     };
-
-  const decision = await ajUploadImg.protect(req, {
-    action: 'upload-img',
-    requested: imgs.length,
-  });
-  if (decision.isDenied()) handleDeniedInServerAction(decision);
 
   return {
     type: 'success',

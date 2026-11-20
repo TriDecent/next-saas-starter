@@ -15,7 +15,8 @@ export class PrismaFeedbackRepository implements IFeedbackRepository {
         images: {
           create:
             input.images &&
-            input.images.map(image => ({
+            input.images.map((image, index) => ({
+              order: index,
               image: {
                 create: {
                   key: image.key,
