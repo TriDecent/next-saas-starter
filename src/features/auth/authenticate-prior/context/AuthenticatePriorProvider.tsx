@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { SudoTokenExpiryHandler } from '../SudoTokenExpiryHandler';
 import {
   AuthenticatePriorContext,
@@ -28,11 +28,13 @@ export function AuthenticatePriorProvider({
 }
 
 function SyncDataContext({ data }: { data: AuthenticatePriorData }) {
-  const syncData = useAuthenticatePrior(state => state.action.syncData);
+  const syncData = useEffectEvent(
+    useAuthenticatePrior(state => state.action.syncData)
+  );
 
   useEffect(() => {
     syncData(data);
-  }, [data, syncData]);
+  }, [data]);
 
   return null;
 }

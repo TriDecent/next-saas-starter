@@ -9,13 +9,13 @@ type ImagePreview = {
 };
 
 type UsePickImagesProps = {
-  onImgsUpdate: (files: File[]) => void;
+  onImageFilesUpdate: (files: File[]) => void;
 };
 
-export function usePickImages({ onImgsUpdate }: UsePickImagesProps) {
+export function usePickImages({ onImageFilesUpdate }: UsePickImagesProps) {
   const [previewImgs, setPreviewImgs] = useState<ImagePreview[]>([]);
   const previewDisposers = useRef(new Map<string, DisposableStack>());
-  const onImgsUpdateEvent = useEffectEvent(onImgsUpdate);
+  const onImageFilesUpdateEvent = useEffectEvent(onImageFilesUpdate);
 
   const handleAddImgs = async () => {
     const files = await openFilePicker({
@@ -54,7 +54,7 @@ export function usePickImages({ onImgsUpdate }: UsePickImagesProps) {
   };
 
   useEffect(() => {
-    onImgsUpdateEvent(previewImgs.map(img => img.file));
+    onImageFilesUpdateEvent(previewImgs.map(img => img.file));
   }, [previewImgs]);
 
   useEffect(() => {
