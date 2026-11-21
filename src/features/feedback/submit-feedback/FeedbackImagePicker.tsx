@@ -1,5 +1,6 @@
 'use client';
 
+import { ALLOWED_IMAGE_TYPES } from '@/features/storage/create-image-upload-url/schema';
 import { MediaSlider } from '@/shared/components';
 import { ImageViewer } from '@/shared/components/client';
 import { Button } from '@/shared/components/ui';
@@ -26,8 +27,10 @@ export function ImagePicker() {
   } = useFormState({ control, name: 'imageFiles' });
 
   const { previewImgs, handleAddImgs, handleDeleteImg } = usePickImages({
-    onImageFilesUpdate: files => {
-      setValue('imageFiles', files, {
+    onImageFilesUpdate: async files => {
+      const imageFiles = await Promise.all(files.map(convertHeicHeifFile));
+
+      setValue('imageFiles', imageFiles, {
         shouldValidate: true,
         shouldTouch: true,
         shouldDirty: true,
@@ -139,6 +142,17 @@ function useCarouselSlideIndex(api: CarouselApi) {
     onStoreChange => {
       if (!api) return () => {};
 
+      if (typeof DisposableStack === 'undefined') {
+        // ** fix for Safari not supporting DisposableStack
+        api.on('autoplay:play', onStoreChange);
+        api.on('select', onStoreChange);
+
+        return () => {
+          api.off('autoplay:play', onStoreChange);
+          api.off('select', onStoreChange);
+        };
+      }
+
       const disposer = new DisposableStack();
       disposer.adopt(api.on('autoplay:play', onStoreChange), value =>
         value.off('autoplay:play', onStoreChange)
@@ -152,6 +166,35 @@ function useCarouselSlideIndex(api: CarouselApi) {
     () => api?.selectedScrollSnap() ?? 0,
     () => 0
   );
+}
+
+async function convertHeicHeifFile(file: File): Promise<File> {
+  const isHeicHeif =
+    file.type === 'image/heic' ||
+    file.type === 'image/heif' ||
+    /\.heic$/i.test(file.name) ||
+    /\.heif$/i.test(file.name);
+
+  if (!isHeicHeif) return file;
+
+  try {
+    const { default: heic2any } = await import('heic2any');
+    const converted = await heic2any({
+      blob: file,
+      toType: ALLOWED_IMAGE_TYPES.jpg,
+      quality: 0.92,
+    });
+    const jpegBlob = Array.isArray(converted) ? converted[0] : converted;
+    if (!jpegBlob) return file;
+
+    const baseName = file.name.replace(/\.(heic|heif)$/i, '');
+    return new File([jpegBlob], `${baseName}.jpg`, {
+      type: ALLOWED_IMAGE_TYPES.jpg,
+      lastModified: file.lastModified,
+    });
+  } catch {
+    return file;
+  }
 }
 
 function getUniqueImageErrorMessages(

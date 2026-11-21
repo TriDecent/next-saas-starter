@@ -28,13 +28,18 @@ export function ImageViewer({
   useEffect(() => {
     if (!isPreviewing) return;
 
+    if (typeof DisposableStack === 'undefined') {
+      // ** fix for Safari not supporting DisposableStack
+      document.body.classList.add('overflow-hidden');
+      return () => document.body.classList.remove('overflow-hidden');
+    }
+
     const disposer = new DisposableStack();
-    disposer.adopt(document.body.classList.add('overflow-hidden'), () =>
-      document.body.classList.remove('overflow-hidden')
-    );
+    document.body.classList.add('overflow-hidden');
+    disposer.defer(() => document.body.classList.remove('overflow-hidden'));
 
     return () => disposer.dispose();
-  });
+  }, [isPreviewing]);
 
   const handleClickOnImage = useCallback(() => {
     setIsPreviewing(state => !state);
@@ -82,7 +87,7 @@ function Previewing({
       onClick={onClick}
       className='fixed inset-0 z-100 flex items-center justify-center p-5 backdrop-blur-xs hover:cursor-pointer'
     >
-      <div className='relative aspect-video w-full overflow-hidden rounded-md'>
+      <div className='relative size-full overflow-hidden rounded-md'>
         {children}
       </div>
       ,

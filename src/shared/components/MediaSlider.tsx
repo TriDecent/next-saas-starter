@@ -29,6 +29,7 @@ export function MediaSlider<T extends { key: string }>({
           delay: 2000,
           stopOnInteraction: false,
           stopOnMouseEnter: true,
+          stopOnFocusIn: true,
         }),
       ]}
       className='w-full'

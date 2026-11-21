@@ -12,9 +12,13 @@ type UsePickImagesProps = {
   onImageFilesUpdate: (files: File[]) => void;
 };
 
+type PreviewDisposer = {
+  dispose: () => void;
+};
+
 export function usePickImages({ onImageFilesUpdate }: UsePickImagesProps) {
   const [previewImgs, setPreviewImgs] = useState<ImagePreview[]>([]);
-  const previewDisposers = useRef(new Map<string, DisposableStack>());
+  const previewDisposers = useRef(new Map<string, PreviewDisposer>());
   const onImageFilesUpdateEvent = useEffectEvent(onImageFilesUpdate);
 
   const handleAddImgs = async () => {
@@ -24,10 +28,22 @@ export function usePickImages({ onImageFilesUpdate }: UsePickImagesProps) {
     });
 
     const newImages = files.map(file => {
-      const disposer = new DisposableStack();
-      const previewUrl = disposer.adopt(URL.createObjectURL(file), url =>
-        URL.revokeObjectURL(url)
-      );
+      let previewUrl: string;
+      let disposer: PreviewDisposer;
+
+      if (typeof DisposableStack === 'undefined') {
+        // ** fix for Safari not supporting DisposableStack
+        previewUrl = URL.createObjectURL(file);
+        disposer = {
+          dispose: () => URL.revokeObjectURL(previewUrl),
+        };
+      } else {
+        const disposableStack = new DisposableStack();
+        previewUrl = disposableStack.adopt(URL.createObjectURL(file), url =>
+          URL.revokeObjectURL(url)
+        );
+        disposer = disposableStack;
+      }
 
       previewDisposers.current.set(previewUrl, disposer);
 

@@ -175,7 +175,17 @@ function useUploadFeedbackImages() {
 }
 
 function FeedbackTypeSelect() {
-  const entries = Object.entries(FEEDBACK_TYPE_OPTION);
+  const FEEDBACK_TYPE_ITEMS = Object.entries(FEEDBACK_TYPE_OPTION).map(
+    ([value, { label, icon }]) => ({
+      value,
+      label: (
+        <span className='flex items-center gap-2'>
+          {icon}
+          {label}
+        </span>
+      ),
+    })
+  );
 
   return (
     <SelectField
@@ -183,17 +193,14 @@ function FeedbackTypeSelect() {
       name='type'
       labelText='Type'
       description='What is the type of feedback you want to submit?'
-      items={entries.map(([value, { label }]) => ({ value, label }))}
+      items={FEEDBACK_TYPE_ITEMS}
     >
       <SelectContent>
         <SelectGroup>
           <SelectLabel>Type</SelectLabel>
-          {entries.map(([value, { label, icon }]) => (
+          {FEEDBACK_TYPE_ITEMS.map(({ value, label }) => (
             <SelectItem key={value} value={value}>
-              <span className='flex items-center gap-2'>
-                {icon}
-                {label}
-              </span>
+              {label}
             </SelectItem>
           ))}
         </SelectGroup>
