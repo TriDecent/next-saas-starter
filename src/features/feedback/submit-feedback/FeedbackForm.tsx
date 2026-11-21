@@ -29,7 +29,7 @@ import {
   Palette,
   Sparkles,
 } from 'lucide-react';
-import { startTransition } from 'react';
+import { startTransition, type ReactNode } from 'react';
 import { useWatch } from 'react-hook-form';
 import { FiMessageSquare } from 'react-icons/fi';
 import { toast } from 'sonner';
@@ -47,98 +47,37 @@ import {
   type SubmitFeedbackState,
 } from './submit-feedback-action';
 
-type UploadImgsInput = { imgs: File[] };
-
-function useUploadImages({
-  onSuccess,
-  onError,
-  onPending,
-}: {
-  onSuccess: () => void;
-  onError: (error: Error) => void;
-  onPending: () => void;
-}) {
-  const uploadImgsMutation = useMutation({
-    mutationFn: async ({ imgs }: UploadImgsInput) => {
-      const uploadUrlResult = await createUploadFeedbackImgsUrlAction({
-        images: imgs.map(img => ({
-          mimeType: img.type,
-          contentLength: img.size,
-        })),
-      });
-
-      if (uploadUrlResult.type === 'error')
-        throw new Error(uploadUrlResult.payload.message);
-
-      await Promise.all(
-        uploadUrlResult.payload.map(({ url }, index) =>
-          apiClient.put(url, imgs[index], {
-            headers: { 'Content-Type': imgs[index].type },
-          })
-        )
-      );
-
-      return uploadUrlResult.payload;
-    },
-    onMutate: () => onPending(),
-    onSuccess: () => onSuccess(),
-    onError: error => onError(error),
-  });
-
-  return { uploadImgsMutation };
-}
-
 export function FeedbackForm() {
-  const { formState } = useFeedbackForm();
-  const { uploadImgsMutation } = useUploadImages({
-    onPending: () => {
-      toast.loading('Uploading images...', {
-        id: 'upload-feedback-images',
-        description: 'Please wait while we upload your images.',
-      });
-    },
-    onSuccess: () => {
-      toast.success('Images uploaded successfully!', {
-        id: 'upload-feedback-images',
-        description: 'Your images have been uploaded successfully.',
-      });
-    },
-    onError: error => {
-      toast.error('Failed to upload images. Please try again later.', {
-        id: 'upload-feedback-images',
-        description: error.message,
-      });
-    },
-  });
+  const form = useFeedbackForm();
+  const uploadImages = useUploadFeedbackImages();
+
+  const handleSubmit = async (data: SubmitFeedbackFormOutput) => {
+    const uploadedImages =
+      data.imageFiles.length > 0
+        ? await uploadImages.mutateAsync(data.imageFiles)
+        : [];
+
+    const payload = {
+      type: data.type,
+      message: data.message,
+      pageUrl: data.pageUrl,
+      images: data.imageFiles.map((file, index) => ({
+        key: uploadedImages[index].key,
+        mimeType: file.type,
+        contentLength: file.size,
+      })),
+    } satisfies SubmitFeedbackInput;
+
+    startTransition(() => form.dispatch(payload));
+  };
 
   return (
     <BaseFormLayout
-      {...formState}
-      animationRef={formState.animationScope}
-      onSubmit={async data => {
-        const uploadedImages =
-          data.imageFiles.length > 0
-            ? await uploadImgsMutation.mutateAsync({
-                imgs: data.imageFiles,
-              })
-            : [];
-        const actionPayload = {
-          type: data.type,
-          message: data.message,
-          pageUrl: data.pageUrl,
-          images: data.imageFiles.map((file, index) => ({
-            key: uploadedImages[index].key,
-            mimeType: file.type,
-            contentLength: file.size,
-          })),
-        } satisfies SubmitFeedbackInput;
-
-        startTransition(() => formState.dispatch(actionPayload));
-      }}
+      {...form}
+      animationRef={form.animationScope}
+      onSubmit={handleSubmit}
       error={
-        formState.state.type === 'error'
-          ? formState.state.payload.message
-          : undefined
+        form.state.type === 'error' ? form.state.payload.message : undefined
       }
     >
       <FeedbackTypeSelect />
@@ -162,35 +101,105 @@ function useFeedbackForm() {
       resolver: zodResolver(SubmitFeedbackFormSchema),
       defaultValues: {
         message: '',
-        type: 'General',
+        type: FeedbackType.General,
         pageUrl: '',
         imageFiles: [],
-      } as const,
+      },
       mode: 'onTouched',
+    },
+    onFormPending: () => {
+      toast.loading('Submitting feedback...', {
+        id: TOAST_ID.submit,
+        description: 'Please wait while we submit your feedback.',
+      });
     },
     onFormSuccess: () => {
       formState.methods.reset();
-
       toast.success('Feedback submitted successfully!', {
-        id: 'submit-feedback',
+        id: TOAST_ID.submit,
         description: 'Thank you for your feedback!',
       });
     },
     onFormError: state => {
       toast.error('Failed to submit feedback. Please try again later.', {
-        id: 'submit-feedback',
+        id: TOAST_ID.submit,
         description: state.payload.message,
-      });
-    },
-    onFormPending: () => {
-      toast.loading('Submitting feedback...', {
-        id: 'submit-feedback',
-        description: 'Please wait while we submit your feedback.',
       });
     },
   });
 
-  return { formState };
+  return formState;
+}
+
+function useUploadFeedbackImages() {
+  return useMutation({
+    mutationFn: async (files: File[]) => {
+      const result = await createUploadFeedbackImgsUrlAction({
+        images: files.map(file => ({
+          mimeType: file.type,
+          contentLength: file.size,
+        })),
+      });
+
+      if (result.type === 'error') throw new Error(result.payload.message);
+
+      await Promise.all(
+        result.payload.map(({ url }, index) =>
+          apiClient.put(url, files[index], {
+            headers: { 'Content-Type': files[index].type },
+          })
+        )
+      );
+
+      return result.payload;
+    },
+    onMutate: () => {
+      toast.loading('Uploading images...', {
+        id: TOAST_ID.upload,
+        description: 'Please wait while we upload your images.',
+      });
+    },
+    onSuccess: () => {
+      toast.success('Images uploaded successfully!', {
+        id: TOAST_ID.upload,
+        description: 'Your images have been uploaded successfully.',
+      });
+    },
+    onError: error => {
+      toast.error('Failed to upload images. Please try again later.', {
+        id: TOAST_ID.upload,
+        description: error.message,
+      });
+    },
+  });
+}
+
+function FeedbackTypeSelect() {
+  const entries = Object.entries(FEEDBACK_TYPE_OPTION);
+
+  return (
+    <SelectField
+      id='type'
+      name='type'
+      labelText='Type'
+      description='What is the type of feedback you want to submit?'
+      items={entries.map(([value, { label }]) => ({ value, label }))}
+    >
+      <SelectContent>
+        <SelectGroup>
+          <SelectLabel>Type</SelectLabel>
+          {entries.map(([value, { label, icon }]) => (
+            <SelectItem key={value} value={value}>
+              <span className='flex items-center gap-2'>
+                {icon}
+                {label}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </SelectField>
+  );
 }
 
 function MessageTextarea() {
@@ -203,17 +212,17 @@ function MessageTextarea() {
       maxLength={MAX_FEEDBACK_LENGTH}
       addons={
         <>
-          <InputGroupAddon align={'block-start'}>
-            <InputGroupAddon align={'inline-start'} className='p-0'>
+          <InputGroupAddon align='block-start'>
+            <InputGroupAddon align='inline-start' className='p-0'>
               <FiMessageSquare />
             </InputGroupAddon>
 
-            <InputGroupAddon align={'inline-end'} className='ml-auto'>
+            <InputGroupAddon align='inline-end' className='ml-auto'>
               <InputGroupButton render={<CopyMessageButton />} />
             </InputGroupAddon>
           </InputGroupAddon>
 
-          <InputGroupAddon align={'block-end'} className='border-t'>
+          <InputGroupAddon align='block-end' className='border-t'>
             <InputGroupButton render={<MessageCharCounter />} />
           </InputGroupAddon>
         </>
@@ -228,7 +237,7 @@ function CopyMessageButton() {
   });
 
   return (
-    <CopyText text={message} onSuccess={'Copy successful!'} className=''>
+    <CopyText text={message} onSuccess='Copy successful!'>
       <CopyIcon className='size-4' />
     </CopyText>
   );
@@ -238,10 +247,9 @@ function MessageCharCounter() {
   const message = useWatch<SubmitFeedbackFormInput, 'message'>({
     name: 'message',
   });
-  const currentLength = message.length;
 
   return (
-    <InputGroupText>{`${currentLength}/${MAX_FEEDBACK_LENGTH}`}</InputGroupText>
+    <InputGroupText>{`${message.length}/${MAX_FEEDBACK_LENGTH}`}</InputGroupText>
   );
 }
 
@@ -260,64 +268,26 @@ function PageUrlInput() {
   );
 }
 
-function FeedbackTypeSelect() {
-  return (
-    <SelectField
-      id='type'
-      name='type'
-      labelText='Type'
-      description='What is the type of feedback you want to submit?'
-      items={Object.values(FEEDBACK_TYPE_CONFIG)}
-    >
-      <SelectContent>
-        <SelectGroup>
-          <SelectLabel>Type</SelectLabel>
-          {Object.entries(FEEDBACK_TYPE_CONFIG).map(([key, config]) => (
-            <SelectItem key={key} value={key}>
-              <span className='flex items-center gap-2'>{config.label}</span>
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </SelectField>
-  );
-}
+const TOAST_ID = {
+  upload: 'upload-feedback-images',
+  submit: 'submit-feedback',
+} as const;
 
-const FEEDBACK_TYPE_CONFIG = {
+const FEEDBACK_TYPE_OPTION = {
   [FeedbackType.FeatureRequest]: {
-    label: (
-      <>
-        <Sparkles className='text-amber-500' />
-        Feature Request
-      </>
-    ),
-    value: FeedbackType.FeatureRequest,
+    label: 'Feature Request',
+    icon: <Sparkles className='size-4 text-amber-500' />,
   },
   [FeedbackType.Bug]: {
-    label: (
-      <>
-        <Bug className='text-rose-500' />
-        Bug
-      </>
-    ),
-    value: FeedbackType.Bug,
+    label: 'Bug',
+    icon: <Bug className='size-4 text-rose-500' />,
   },
   [FeedbackType.General]: {
-    label: (
-      <>
-        <MessageSquare className='text-blue-500' />
-        General
-      </>
-    ),
-    value: FeedbackType.General,
+    label: 'General',
+    icon: <MessageSquare className='size-4 text-blue-500' />,
   },
   [FeedbackType.UiUx]: {
-    label: (
-      <>
-        <Palette className='text-purple-500' />
-        UI/UX
-      </>
-    ),
-    value: FeedbackType.UiUx,
+    label: 'UI/UX',
+    icon: <Palette className='size-4 text-purple-500' />,
   },
-} as const;
+} as const satisfies Record<FeedbackType, { label: string; icon: ReactNode }>;
