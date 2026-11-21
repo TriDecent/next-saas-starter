@@ -209,7 +209,7 @@ const elasticVariantKeys: Readonly<Record<ScaleVariantKey, ScaleVariantKey>> = {
   exit: 'exit',
 };
 
-export const Variants = {
+export const VARIANT = {
   slide: { key: slideVariantKeys, variant: slideVariant },
   scale: { key: scaleVariantKeys, variant: scaleVariant },
   fade: { key: fadeVariantKeys, variant: fadeVariant },

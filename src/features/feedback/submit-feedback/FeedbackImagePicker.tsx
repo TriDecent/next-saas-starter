@@ -1,6 +1,7 @@
 'use client';
 
 import { MediaSlider } from '@/shared/components';
+import { ImageViewer } from '@/shared/components/client';
 import { Button } from '@/shared/components/ui';
 import {
   CarouselNext,
@@ -9,7 +10,6 @@ import {
 } from '@/shared/components/ui/client';
 import { usePickImages } from '@/shared/hooks/client';
 import { ImagePlus, X } from 'lucide-react';
-import Image from 'next/image';
 import { useState, useSyncExternalStore } from 'react';
 import {
   useFormContext,
@@ -88,8 +88,8 @@ function ImagePreview({
       <MediaSlider
         items={images.map(image => ({ ...image, key: image.url }))}
         renderItem={({ url, alt }) => (
-          <>
-            <Image
+          <div className='group/media-slider relative flex aspect-square items-center justify-center'>
+            <ImageViewer
               src={url}
               alt={alt}
               fill
@@ -99,6 +99,7 @@ function ImagePreview({
 
             {onDeleteImageClick && (
               <Button
+                type='button'
                 onClick={() => onDeleteImageClick(url)}
                 size={'icon-sm'}
                 className={`absolute top-1.5 right-1.5 z-10 rounded-full transition-opacity duration-200 group-hover/media-slider:opacity-100 sm:opacity-0`}
@@ -106,7 +107,7 @@ function ImagePreview({
                 <X className='h-3.5 w-3.5' />
               </Button>
             )}
-          </>
+          </div>
         )}
         onApiChange={setApi}
         renderNavigation={

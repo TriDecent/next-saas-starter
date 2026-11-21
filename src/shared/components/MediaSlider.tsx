@@ -38,11 +38,7 @@ export function MediaSlider<T extends { key: string }>({
           <CarouselItem key={item.key} className='basis-1/2 pl-1 lg:basis-1/3'>
             <div className='p-1'>
               <Card className='p-0'>
-                <CardContent
-                  className={`group/media-slider relative flex aspect-square items-center justify-center`}
-                >
-                  {renderItem(item)}
-                </CardContent>
+                <CardContent className={`p-0`}>{renderItem(item)}</CardContent>
               </Card>
             </div>
           </CarouselItem>

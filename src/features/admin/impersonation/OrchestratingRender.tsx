@@ -1,6 +1,6 @@
 'use client';
 
-import { Variants } from '@/shared/animation';
+import { VARIANT } from '@/shared/animation';
 import { useScrollDirection } from '@/shared/hooks/client';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
@@ -18,10 +18,10 @@ export function OrchestratingRender({
     <AnimatePresence>
       {scrollDirection !== 'down' ? (
         <motion.div
-          variants={Variants.slide.variant(0, -30)}
-          initial={Variants.slide.key.hidden}
-          animate={Variants.slide.key.visible}
-          exit={Variants.slide.key.safelyHidden}
+          variants={VARIANT.slide.variant(0, -30)}
+          initial={VARIANT.slide.key.hidden}
+          animate={VARIANT.slide.key.visible}
+          exit={VARIANT.slide.key.safelyHidden}
           transition={{ type: 'spring' }}
           key='first'
           className='fixed inset-x-0 top-20 z-9999'
@@ -32,10 +32,10 @@ export function OrchestratingRender({
 
       {scrollDirection !== 'down' ? (
         <motion.div
-          variants={Variants.slide.variant(0, 30)}
-          initial={Variants.slide.key.hidden}
-          animate={Variants.slide.key.visible}
-          exit={Variants.slide.key.safelyHidden}
+          variants={VARIANT.slide.variant(0, 30)}
+          initial={VARIANT.slide.key.hidden}
+          animate={VARIANT.slide.key.visible}
+          exit={VARIANT.slide.key.safelyHidden}
           transition={{ type: 'spring' }}
           key='second'
           className='fixed inset-x-0 bottom-6 z-9999'

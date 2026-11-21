@@ -5,6 +5,7 @@ export { BackupCodeField } from './BackupCodeField';
 export { CopyText } from './CopyText';
 export { DrawerDialog } from './DrawerDialog';
 export { DrawerOpener } from './DrawerOpener';
+export { ImageViewer } from './ImageViewer';
 export { Modal, type ModalHandle } from './Modal';
 export { NavTrail } from './NavTrail';
 export { RenderModal } from './RenderModal';

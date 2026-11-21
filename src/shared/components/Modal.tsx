@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { createPortal } from 'react-dom';
-import { Variants } from '../animation';
+import { VARIANT } from '../animation';
 
 export type ModalHandle = Readonly<{
   open: () => void;
@@ -60,10 +60,10 @@ export function Modal({ children, onClose, ref }: ModalProps) {
           <motion.div
             role='dialog'
             aria-modal='true'
-            variants={Variants.slide.variant(0, 50)}
-            initial={Variants.slide.key.hidden}
-            animate={Variants.slide.key.visible}
-            exit={Variants.slide.key.safelyHidden}
+            variants={VARIANT.slide.variant(0, 50)}
+            initial={VARIANT.slide.key.hidden}
+            animate={VARIANT.slide.key.visible}
+            exit={VARIANT.slide.key.safelyHidden}
             transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
             className='relative z-10 mx-auto my-auto w-4/5 max-w-2xl bg-transparent p-4 select-none'
           >

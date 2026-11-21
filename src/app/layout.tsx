@@ -45,6 +45,7 @@ export default function RootLayout({
             <TooltipProvider>
               <Toaster position='top-right' richColors />
               <div id='modal'></div>
+              <div id='image-preview'></div>
               <PageLayout>
                 <Suspense>
                   <ImpersonationStatus />
