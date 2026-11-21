@@ -1,11 +1,12 @@
 'use client';
 
-import { Button } from '@/shared/components/ui';
+import { CardLayout } from '@/shared/components';
+import { Button, CardFooter } from '@/shared/components/ui';
 import { ROUTES } from '@/shared/constants';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AuthCard } from '../components';
 import { useVerificationStore } from '../store';
+import { SandboxSignIn } from './SandboxLogin';
 import {
   SignInForm,
   type SignInErrorData,
@@ -41,10 +42,16 @@ export function SignInCard() {
   };
 
   return (
-    <AuthCard
+    <CardLayout
       title='Sign In'
       description='Enter your credentials to access your account.'
-      className='space-y-8'
+      contentClassName='space-y-8'
+      footer={
+        <CardFooter className='justify-between'>
+          <span className='text-muted-foreground text-xs'>Sandbox</span>
+          <SandboxSignIn />
+        </CardFooter>
+      }
     >
       <SocialProviders />
 
@@ -62,6 +69,6 @@ export function SignInCard() {
           </Link>
         }
       />
-    </AuthCard>
+    </CardLayout>
   );
 }

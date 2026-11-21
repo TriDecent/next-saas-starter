@@ -1,16 +1,16 @@
 import { Button } from '@/shared/components/ui';
+import { CardLayout } from '@/shared/components';
 import { ROUTES } from '@/shared/constants';
 import Link from 'next/link';
-import { AuthCard } from '../components';
 
 import { UpdatePasswordForm } from './UpdatePasswordForm';
 
 export function UpdatePasswordCard({ token }: { token: string }) {
   return (
-    <AuthCard
+    <CardLayout
       title='Update Password'
       description='Enter your new password to complete the reset process.'
-      className='space-y-8'
+      contentClassName='space-y-8'
     >
       <UpdatePasswordForm token={token} />
 
@@ -23,6 +23,6 @@ export function UpdatePasswordCard({ token }: { token: string }) {
           render={<Link href={ROUTES.auth.href}>Back to Sign In</Link>}
         ></Button>
       </div>
-    </AuthCard>
+    </CardLayout>
   );
 }

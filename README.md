@@ -23,10 +23,10 @@ The project goes beyond basic authentication by combining multiple authenticatio
 
 ## Demo Accounts
 
-| Account        | Email                     | Password           | Purpose                                                                          |
-| ---------      | ------------------------- | ------------------ | -------------------------------------------------------------------------------- |
-| **Admin**      | `sandbox-admin@gmail.com` | `Test123@`         | User management, role management, impersonation and administrative features      |
-| **Moderator**  | `sandbox-user@gmail.com`  | `Test123@`         | Standard user features, account security, organization and subscription workflows|
+| Account        | Email                             | Password           | Purpose                                                                          |
+| ---------      | -------------------------         | ------------------ | -------------------------------------------------------------------------------- |
+| **Admin**      | `sandbox-admin@tridecent.me`      | `Test123@`         | User management, role management, impersonation and administrative features      |
+| **Moderator**  | `sandbox-moderator@tridecent.me`  | `Test123@`         | Standard user features, account security, organization and subscription workflows|
 
 ---
 

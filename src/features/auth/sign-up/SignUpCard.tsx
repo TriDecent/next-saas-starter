@@ -1,13 +1,13 @@
-import { AuthCard } from '../components';
+import { CardLayout } from '@/shared/components';
 import { SignUpForm } from './SignUpForm';
 
 export function SignUpCard() {
   return (
-    <AuthCard
+    <CardLayout
       title='Sign Up'
       description='Create a new account by filling in the details below.'
     >
       <SignUpForm />
-    </AuthCard>
+    </CardLayout>
   );
 }

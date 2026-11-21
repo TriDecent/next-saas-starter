@@ -1,15 +1,15 @@
 import { Button } from '@/shared/components/ui';
+import { CardLayout } from '@/shared/components';
 import { ROUTES } from '@/shared/constants';
 import Link from 'next/link';
-import { AuthCard } from '../components';
 import { ResetPasswordForm } from './ResetPasswordForm';
 
 export function ResetPasswordCard() {
   return (
-    <AuthCard
+    <CardLayout
       title='Reset Password'
       description='Enter your email address and we will send you a link to reset your password.'
-      className='space-y-8'
+      contentClassName='space-y-8'
     >
       <ResetPasswordForm />
 
@@ -22,6 +22,6 @@ export function ResetPasswordCard() {
           render={<Link href={ROUTES.auth.href}>Back to Sign In</Link>}
         ></Button>
       </div>
-    </AuthCard>
+    </CardLayout>
   );
 }

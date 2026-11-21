@@ -1,4 +1,5 @@
 export { AvatarSkeleton } from './AvatarSkeleton';
+export { CardLayout } from './CardLayout';
 export { ErrorBlock } from './ErrorBlock';
 export { Loading } from './Loading';
 export { MediaSlider } from './MediaSlider';

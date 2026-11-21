@@ -1,3 +1,4 @@
+import { SANDBOX_CREDENTIALS } from '@/features/auth/sign-in';
 import type { User } from '@/generated/prisma/client';
 import {
   AbilityBuilder,
@@ -152,7 +153,9 @@ export function defineGlobalAbilityFor(actor: User) {
 
 const protectedAdminRoles = [APP_ROLES['super-admin'], APP_ROLES.admin];
 const protectedModeratorRoles = [...protectedAdminRoles, APP_ROLES.moderator];
-const PROTECTED_EMAILS = ['sandbox-admin@gmail.com', 'sandbox-user@gmail.com'];
+const PROTECTED_EMAILS: string[] = Object.values(SANDBOX_CREDENTIALS).map(
+  each => each.email
+);
 
 const roleRegex = (roles: string[]) =>
   new RegExp(`(^|,)\\s*(${roles.join('|')})\\s*(,|$)`);
