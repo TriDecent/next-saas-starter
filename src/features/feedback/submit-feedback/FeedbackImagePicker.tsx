@@ -26,7 +26,7 @@ export function ImagePicker() {
     errors: { imageFiles: imgsError },
   } = useFormState({ control, name: 'imageFiles' });
 
-  const { previewImgs, handleAddImgs, handleDeleteImg } = usePickImages({
+  const { previewImages, handleAddImages, handleDeleteImage } = usePickImages({
     onImageFilesUpdate: async files => {
       const imageFiles = await Promise.all(files.map(convertHeicHeifFile));
 
@@ -38,7 +38,7 @@ export function ImagePicker() {
     },
   });
 
-  const sliderImages = previewImgs.map(({ previewUrl }) => ({
+  const sliderImages = previewImages.map(({ previewUrl }) => ({
     url: previewUrl,
     alt: 'Feedback image',
   })) satisfies ImageItem[];
@@ -50,13 +50,13 @@ export function ImagePicker() {
       {sliderImages.length > 0 && (
         <ImagePreview
           images={sliderImages}
-          onDeleteImageClick={handleDeleteImg}
+          onDeleteImageClick={handleDeleteImage}
         />
       )}
 
       <Button
         type='button'
-        onClick={handleAddImgs}
+        onClick={handleAddImages}
         variant='outline'
         className='gap-2'
       >

@@ -9,7 +9,7 @@ type ImagePreview = {
 };
 
 type UsePickImagesProps = {
-  onImageFilesUpdate: (files: File[]) => void;
+  onImageFilesUpdate?: (files: File[]) => void;
 };
 
 type PreviewDisposer = {
@@ -17,11 +17,13 @@ type PreviewDisposer = {
 };
 
 export function usePickImages({ onImageFilesUpdate }: UsePickImagesProps) {
-  const [previewImgs, setPreviewImgs] = useState<ImagePreview[]>([]);
+  const [previewImages, setPreviewImages] = useState<ImagePreview[]>([]);
   const previewDisposers = useRef(new Map<string, PreviewDisposer>());
-  const onImageFilesUpdateEvent = useEffectEvent(onImageFilesUpdate);
+  const onImageFilesUpdateEvent = useEffectEvent((files: File[]) =>
+    onImageFilesUpdate?.(files)
+  );
 
-  const handleAddImgs = async () => {
+  const handleAddImages = async () => {
     const files = await openFilePicker({
       accept: 'image/*',
       multiple: true,
@@ -50,28 +52,28 @@ export function usePickImages({ onImageFilesUpdate }: UsePickImagesProps) {
       return { file, previewUrl };
     });
 
-    setPreviewImgs(current => [...current, ...newImages]);
+    setPreviewImages(current => [...current, ...newImages]);
   };
 
-  const handleDeleteImg = (selectedUrl: string) => {
+  const handleDeleteImage = (selectedUrl: string) => {
     previewDisposers.current.get(selectedUrl)?.dispose();
     previewDisposers.current.delete(selectedUrl);
 
-    setPreviewImgs(current =>
+    setPreviewImages(current =>
       current.filter(img => img.previewUrl !== selectedUrl)
     );
   };
 
-  const handleClearImgs = () => {
+  const handleClearImages = () => {
     previewDisposers.current.forEach(disposer => disposer.dispose());
     previewDisposers.current.clear();
 
-    setPreviewImgs([]);
+    setPreviewImages([]);
   };
 
   useEffect(() => {
-    onImageFilesUpdateEvent(previewImgs.map(img => img.file));
-  }, [previewImgs]);
+    onImageFilesUpdateEvent(previewImages.map(img => img.file));
+  }, [previewImages]);
 
   useEffect(() => {
     const disposers = previewDisposers.current;
@@ -82,5 +84,10 @@ export function usePickImages({ onImageFilesUpdate }: UsePickImagesProps) {
     };
   }, []);
 
-  return { previewImgs, handleAddImgs, handleDeleteImg, handleClearImgs };
+  return {
+    previewImages,
+    handleAddImages,
+    handleDeleteImage,
+    handleClearImages,
+  };
 }

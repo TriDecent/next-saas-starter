@@ -4,4 +4,5 @@ export {
   getErrorDefinition,
   type AppErrorCode,
 } from './errors';
+export { R2_PREFIX } from './r2';
 export { ROUTES } from './routes';

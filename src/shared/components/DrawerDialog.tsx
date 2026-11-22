@@ -19,7 +19,7 @@ import {
   DrawerTrigger,
 } from '@/shared/components/ui/client';
 import { useBreakpoint } from '@/shared/hooks/client';
-import React, { useState } from 'react';
+import React, { Activity, useState } from 'react';
 
 export function DrawerDialog({
   title,
@@ -44,34 +44,37 @@ export function DrawerDialog({
       trigger
     );
 
-  if (isMobile)
-    return (
-      <Drawer open={open} onOpenChange={setOpen} showSwipeHandle={true}>
-        <DrawerTrigger render={renderTrigger} className={className} />
-        <DrawerContent>
-          <DrawerHeader className='text-left'>
-            <DrawerTitle>{title}</DrawerTitle>
-            <DrawerDescription>{description}</DrawerDescription>
-          </DrawerHeader>
-
-          <Separator className='mt-4' />
-
-          <div className='p-4'>{content}</div>
-        </DrawerContent>
-      </Drawer>
-    );
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={renderTrigger} className={className} />
-      <DialogContent className='sm:max-w-106.25'>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+    <>
+      <Activity mode={isMobile ? 'visible' : 'hidden'}>
+        <Drawer open={open} onOpenChange={setOpen} showSwipeHandle={true}>
+          <DrawerTrigger render={renderTrigger} className={className} />
+          <DrawerContent>
+            <DrawerHeader className='text-left'>
+              <DrawerTitle>{title}</DrawerTitle>
+              <DrawerDescription>{description}</DrawerDescription>
+            </DrawerHeader>
 
-        {content}
-      </DialogContent>
-    </Dialog>
+            <Separator className='mt-4' />
+
+            <div className='p-4'>{content}</div>
+          </DrawerContent>
+        </Drawer>
+      </Activity>
+
+      <Activity mode={!isMobile ? 'visible' : 'hidden'}>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger render={renderTrigger} className={className} />
+          <DialogContent className='sm:max-w-106.25'>
+            <DialogHeader>
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription>{description}</DialogDescription>
+            </DialogHeader>
+
+            {content}
+          </DialogContent>
+        </Dialog>
+      </Activity>
+    </>
   );
 }

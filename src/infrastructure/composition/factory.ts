@@ -89,7 +89,11 @@ const loadUserSession = cache(async (callbackUrl: string) => {
 
 export const getFeedbackService = cache(
   async () =>
-    new FeedbackService(new PrismaFeedbackRepository(), new BaseExecutor())
+    new FeedbackService(
+      new PrismaFeedbackRepository(),
+      await getStorageService(),
+      new BaseExecutor()
+    )
 );
 
 export const getStorageService = cache(
@@ -99,7 +103,10 @@ export const getStorageService = cache(
       executor: new BaseExecutor(),
       config: {
         bucket: ENV.R2_BUCKET_NAME,
-        uploadUrlExpiresInSeconds: ENV.R2_UPLOAD_URL_EXPIRES_IN_SECONDS,
+        signedUrlExpiresInSeconds: {
+          upload: ENV.R2_UPLOAD_URL_EXPIRES_IN_SECONDS,
+          download: ENV.R2_DOWNLOAD_URL_EXPIRES_IN_SECONDS,
+        },
       },
     })
 );

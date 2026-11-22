@@ -33,7 +33,7 @@ import { startTransition, type ReactNode } from 'react';
 import { useWatch } from 'react-hook-form';
 import { FiMessageSquare } from 'react-icons/fi';
 import { toast } from 'sonner';
-import { createUploadFeedbackImgsUrlAction } from './create-upload-feedback-imgs-url-action';
+import { createUploadFeedbackImageUrlsAction } from './create-upload-feedback-image-urls-action';
 import { ImagePicker } from './FeedbackImagePicker';
 import {
   MAX_FEEDBACK_LENGTH,
@@ -134,7 +134,7 @@ function useFeedbackForm() {
 function useUploadFeedbackImages() {
   return useMutation({
     mutationFn: async (files: File[]) => {
-      const result = await createUploadFeedbackImgsUrlAction({
+      const result = await createUploadFeedbackImageUrlsAction({
         images: files.map(file => ({
           mimeType: file.type,
           contentLength: file.size,
