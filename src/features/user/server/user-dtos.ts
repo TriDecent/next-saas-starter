@@ -1,3 +1,4 @@
+import type { ImageUploadInput } from '@/features/storage/create-image-upload-url';
 import type { Prisma, User } from '@/generated/prisma/client';
 import type { Pagination } from '@/shared/pagination';
 import type { ServiceResult } from '@/shared/types';
@@ -25,5 +26,11 @@ export type Enable2FAResult = ServiceResult<
 >;
 export type GenerateBackUpCodesResult = ServiceResult<
   { backupCodes: string[] },
+  { message: string }
+>;
+
+export type CreateAvatarUploadUrlInput = ImageUploadInput['images'][number];
+export type CreateAvatarUploadUrlResult = ServiceResult<
+  { url: string; key: string },
   { message: string }
 >;

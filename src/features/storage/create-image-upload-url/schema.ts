@@ -9,9 +9,10 @@ export const ALLOWED_IMAGE_TYPES = {
 } as const;
 
 export const MAX_IMG_SIZE = 5 * 1024 * 1024; // 5MB
+export const MIN_IMG_COUNT = 1;
 export const MAX_IMG_COUNT = 5;
 
-export const ImgUploadInputSchema = z.object({
+export const ImageUploadInputSchema = z.object({
   images: z
     .array(
       z.object({
@@ -19,7 +20,7 @@ export const ImgUploadInputSchema = z.object({
         contentLength: z.number().positive().max(MAX_IMG_SIZE),
       })
     )
+    .min(MIN_IMG_COUNT)
     .max(MAX_IMG_COUNT),
-  prefix: z.string().optional(),
 });
-export type ImgUploadInput = z.infer<typeof ImgUploadInputSchema>;
+export type ImageUploadInput = z.infer<typeof ImageUploadInputSchema>;

@@ -1,15 +1,19 @@
 import { createSudoToken } from '@/features/auth';
 import type { AppRole } from '@/features/authorization';
 import { AppPolicy } from '@/features/authorization/global';
+import type { IStorage } from '@/features/storage';
+import { getImageExtensionFromMimeType } from '@/features/storage/create-image-upload-url';
 import type { Session, User } from '@/generated/prisma/client';
 import type { IAuthenticatedExecutor } from '@/infrastructure/executors';
 import { auth } from '@/lib/auth';
-import { ROUTES } from '@/shared/constants';
+import { R2_PREFIX, ROUTES } from '@/shared/constants';
 import { buildPagination } from '@/shared/pagination';
 import { getErrorMessage } from '@/shared/utils';
 import type { IUserRepository } from '../repo';
 import type {
   AuthenticatePriorResult,
+  CreateAvatarUploadUrlInput,
+  CreateAvatarUploadUrlResult,
   Enable2FAResult,
   GenerateBackUpCodesResult,
   GetUserByIdResult,
@@ -24,13 +28,14 @@ export class UserService {
 
   constructor(
     private readonly _repo: IUserRepository,
-    private readonly _serviceExecutor: IAuthenticatedExecutor,
+    private readonly _storage: IStorage,
+    private readonly _executor: IAuthenticatedExecutor,
     private readonly _currentSession: Session,
     private readonly _headers: Headers
   ) {}
 
   get actor() {
-    return this._serviceExecutor.actor;
+    return this._executor.actor;
   }
 
   get currentSession() {
@@ -49,8 +54,26 @@ export class UserService {
     return auth.api.listSessions({ headers: this._headers });
   }
 
+  createAvatarUploadUrl(
+    input: CreateAvatarUploadUrlInput
+  ): Promise<CreateAvatarUploadUrlResult> {
+    return this._executor.runSafely(async () => {
+      const ext = getImageExtensionFromMimeType(input.mimeType);
+      const key = encodeURI(`${R2_PREFIX.avatar}/${this.actor.id}.${ext}`);
+      const result = await this._storage.createSignedUploadUrl({
+        contentLength: input.contentLength,
+        contentType: input.mimeType,
+        key,
+      });
+
+      if (result.type === 'error') throw new Error(result.payload.message);
+
+      return { ...result.payload, key };
+    }, this.handleError);
+  }
+
   async getUserById(id: User['id']): Promise<GetUserByIdResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       const user = await this._repo.getUserById(id);
 
       if (!user) return user;
@@ -76,7 +99,7 @@ export class UserService {
     orderBy,
     keyword,
   }: ListUsersQuery): Promise<ListUsersResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       this._userPolicy.assertCanList();
 
       const offset = (page - 1) * limit;
@@ -99,7 +122,7 @@ export class UserService {
   }
 
   toggleBanStatus(userId: User['id']): Promise<UserMutationResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       this._userPolicy.assertCanBan();
 
       const target = await this.retrieveUserOrFail(userId);
@@ -121,7 +144,7 @@ export class UserService {
   }
 
   revokeUser(userId: User['id']): Promise<UserMutationResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       this._userPolicy.assertCanRevoke();
 
       const target = await this.retrieveUserOrFail(userId);
@@ -135,7 +158,7 @@ export class UserService {
   }
 
   deleteUser(userId: User['id']): Promise<UserMutationResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       this._userPolicy.assertCanDelete();
 
       const target = await this.retrieveUserOrFail(userId);
@@ -149,7 +172,7 @@ export class UserService {
   }
 
   impersonateUser(userId: User['id']): Promise<UserMutationResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       this._userPolicy.assertCanImpersonate();
 
       const target = await this.retrieveUserOrFail(userId);
@@ -163,7 +186,7 @@ export class UserService {
   }
 
   stopImpersonate(): Promise<UserMutationResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       await auth.api.stopImpersonating({ headers: this._headers });
     }, this.handleError);
   }
@@ -200,7 +223,7 @@ export class UserService {
     password: string,
     totp?: string
   ): Promise<AuthenticatePriorResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       await auth.api.verifyPassword({
         body: { password },
         headers: this._headers,
@@ -221,13 +244,15 @@ export class UserService {
   updateProfile({
     name,
     favoriteNumber,
+    image,
   }: {
-    name: string;
-    favoriteNumber: number;
+    name?: string;
+    favoriteNumber?: number;
+    image?: string;
   }): Promise<UserMutationResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       await auth.api.updateUser({
-        body: { name, favoriteNumber },
+        body: { name, favoriteNumber, image: `${image}?v=${Date.now()}` },
         headers: this._headers,
       });
     }, this.handleError);
@@ -237,7 +262,7 @@ export class UserService {
     { newEmail, callbackURL }: { newEmail: string; callbackURL: string },
     sudoToken?: string
   ): Promise<UserMutationResult> {
-    return this._serviceExecutor.runWithSudo(
+    return this._executor.runWithSudo(
       sudoToken,
       'You must re-authenticate to change your email address.',
       async () => {
@@ -256,7 +281,7 @@ export class UserService {
     passkeyId: string,
     sudoToken?: string
   ): Promise<UserMutationResult> {
-    return this._serviceExecutor.runWithSudo(
+    return this._executor.runWithSudo(
       sudoToken,
       'You must re-authenticate to perform this action',
       async () => {
@@ -277,7 +302,7 @@ export class UserService {
     },
     sudoToken?: string
   ): Promise<UserMutationResult> {
-    return this._serviceExecutor.runWithSudo(
+    return this._executor.runWithSudo(
       sudoToken,
       'Please re-authenticate to change your password.',
       async () => {
@@ -296,7 +321,7 @@ export class UserService {
     password: string,
     sudoToken?: string
   ): Promise<UserMutationResult> {
-    return this._serviceExecutor.runWithSudo(
+    return this._executor.runWithSudo(
       sudoToken,
       'You must re-authenticate to disable 2FA authentication.',
       async () => {
@@ -310,7 +335,7 @@ export class UserService {
   }
 
   enable2FA(password: string, sudoToken?: string): Promise<Enable2FAResult> {
-    return this._serviceExecutor.runWithSudo(
+    return this._executor.runWithSudo(
       sudoToken,
       'You must re-authenticate to enable 2FA authentication.',
       () => {
@@ -334,7 +359,7 @@ export class UserService {
     password: string;
     trustDevice?: boolean;
   }): Promise<GenerateBackUpCodesResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       await auth.api.verifyTOTP({
         body: { code: totpCode, trustDevice },
         headers: this._headers,
@@ -356,7 +381,7 @@ export class UserService {
     userId: string;
     roles: AppRole[];
   }): Promise<UserMutationResult> {
-    return this._serviceExecutor.runSafely(async () => {
+    return this._executor.runSafely(async () => {
       for (const role of roles)
         this._rolePolicy.assertCanAssignRole({ name: role });
 

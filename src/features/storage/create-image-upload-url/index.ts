@@ -1,2 +1,5 @@
+export {
+  createSignedImageUploadUrls,
+  getImageExtensionFromMimeType,
+} from './create-signed-image-upload-urls';
 export * from './schema';
-export { createSignedImageUploadUrls } from './create-signed-image-upload-urls';

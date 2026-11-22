@@ -1,10 +1,7 @@
 import { SendVerificationEmailButton } from '@/features/email/client';
 import { SignOutButton } from '@/features/home/client';
-import type { AuthSession } from '@/lib/auth';
+import type { User } from '@/generated/prisma/browser';
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   ButtonGroup,
   Card,
@@ -24,10 +21,11 @@ import {
 import { ROUTES } from '@/shared/constants';
 import { format } from 'date-fns';
 import { MailCheck, ShieldAlert } from 'lucide-react';
+import { AvatarPicker } from './AvatarPicker';
 import { EditProfileDialog } from './EditProfileDialog';
 
 type ProfileCardProps = {
-  user: AuthSession['user'];
+  user: User;
 };
 
 export function ProfileCard({ user }: ProfileCardProps) {
@@ -70,12 +68,7 @@ function Summary({
 }: Pick<ProfileCardProps['user'], 'email' | 'name' | 'image'>) {
   return (
     <>
-      <Avatar className='h-20 w-20 border'>
-        <AvatarImage src={image ?? undefined} alt={name} />
-        <AvatarFallback className='text-2xl font-bold'>
-          {name.charAt(0).toUpperCase()}
-        </AvatarFallback>
-      </Avatar>
+      <AvatarPicker name={name} image={image as string | undefined} />
 
       <CardTitle className='line-clamp-2 text-ellipsis'>{name}</CardTitle>
       <CardDescription className='line-clamp-1 text-ellipsis'>

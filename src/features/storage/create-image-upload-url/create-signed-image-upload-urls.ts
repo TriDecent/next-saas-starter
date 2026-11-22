@@ -1,5 +1,5 @@
 import type { IStorage } from '../IStorage';
-import type { ImgUploadInput } from './schema';
+import type { ImageUploadInput } from './schema';
 
 type SignedImageUpload = { key: string; url: string };
 
@@ -9,12 +9,12 @@ export async function createSignedImageUploadUrls({
   prefix,
 }: {
   storage: IStorage;
-  images: ImgUploadInput['images'];
+  images: ImageUploadInput['images'];
   prefix?: string;
 }): Promise<SignedImageUpload[]> {
   return Promise.all(
     images.map(async image => {
-      const extension = image.mimeType.slice('image/'.length);
+      const extension = getImageExtensionFromMimeType(image.mimeType);
       const fileName = `${crypto.randomUUID()}.${extension}`;
       const key = prefix ? `${prefix}/${fileName}` : fileName;
 
@@ -30,4 +30,10 @@ export async function createSignedImageUploadUrls({
       return { ...result.payload, key };
     })
   );
+}
+
+export function getImageExtensionFromMimeType(
+  mimeType: ImageUploadInput['images'][number]['mimeType']
+): string {
+  return mimeType.slice('image/'.length);
 }

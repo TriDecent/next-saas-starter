@@ -2,9 +2,6 @@
 
 import type { AuthSession } from '@/lib/auth';
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Button,
   Dialog,
   DialogContent,
@@ -15,6 +12,7 @@ import {
   Separator,
 } from '@/shared/components/ui';
 import { useState } from 'react';
+import { AvatarPicker } from './AvatarPicker';
 import { EditProfileForm } from './EditProfileForm';
 
 export function EditProfileDialog({ user }: { user: AuthSession['user'] }) {
@@ -34,12 +32,10 @@ export function EditProfileDialog({ user }: { user: AuthSession['user'] }) {
         </DialogHeader>
 
         <div className='flex justify-center py-4'>
-          <Avatar className='h-12 w-12 border-2'>
-            <AvatarImage src={user.image ?? undefined} alt={user.name} />
-            <AvatarFallback className='text-3xl'>
-              {user.name.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <AvatarPicker
+            name={user.name}
+            image={user.image as string | undefined}
+          />
         </div>
 
         <Separator />

@@ -24,11 +24,14 @@ import { redirect } from 'next/navigation';
 import { NextRequest, NextResponse } from 'next/server';
 import { cache } from 'react';
 
-export const getUserService = cache(async (callbackUrl: string) => {
-  const { actor, session, headers } = await loadUserSession(callbackUrl);
+export const getUserService = cache(async (callbackUrl?: string) => {
+  const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+  const { actor, session, headers } =
+    await loadUserSession(resolvedCallbackUrl);
 
   return new UserService(
     new PrismaUserRepository(),
+    await getStorageService(),
     new AuthenticatedExecutor(actor),
     session,
     headers
@@ -50,8 +53,10 @@ export const getAuthService = cache(async () => {
   );
 });
 
-export const getOrgService = cache(async (callbackUrl: string) => {
-  const { actor, session, headers } = await loadUserSession(callbackUrl);
+export const getOrgService = cache(async (callbackUrl?: string) => {
+  const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+  const { actor, session, headers } =
+    await loadUserSession(resolvedCallbackUrl);
 
   return new OrganizationService(
     new AuthenticatedExecutor(actor),
@@ -61,14 +66,16 @@ export const getOrgService = cache(async (callbackUrl: string) => {
   );
 });
 
-export const getSubscriptionService = cache(async (callbackUrl: string) => {
-  const { actor, headers } = await loadUserSession(callbackUrl);
+export const getSubscriptionService = cache(async (callbackUrl?: string) => {
+  const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+  const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
 
   return new SubscriptionService(new AuthenticatedExecutor(actor), headers);
 });
 
-export const getInvService = cache(async (callbackUrl: string) => {
-  const { actor, headers } = await loadUserSession(callbackUrl);
+export const getInvService = cache(async (callbackUrl?: string) => {
+  const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+  const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
 
   return new InvService(new AuthenticatedExecutor(actor), headers);
 });
@@ -110,6 +117,23 @@ export const getStorageService = cache(
       },
     })
 );
+
+async function getFallbackCallbackUrl(): Promise<string> {
+  const headerList = await headers();
+  const referer = headerList.get('referer');
+  if (!referer) return ROUTES.home.href;
+
+  try {
+    const url = new URL(referer);
+    return url.pathname + url.search;
+  } catch {
+    return ROUTES.home.href;
+  }
+}
+
+async function resolveCallbackUrl(callbackUrl?: string): Promise<string> {
+  return callbackUrl ?? (await getFallbackCallbackUrl());
+}
 
 export const ensureSession = cache(
   async (headers: Headers, callbackUrl: string) => {

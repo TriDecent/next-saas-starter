@@ -1,6 +1,6 @@
 import {
   ALLOWED_IMAGE_TYPES,
-  ImgUploadInputSchema,
+  ImageUploadInputSchema,
   MAX_IMG_COUNT,
   MAX_IMG_SIZE,
 } from '@/features/storage/create-image-upload-url';
@@ -9,7 +9,7 @@ import z from 'zod';
 
 export const MAX_FEEDBACK_LENGTH = 2000;
 
-const ImageSchema = ImgUploadInputSchema.shape.images.unwrap();
+const ImageSchema = ImageUploadInputSchema.shape.images.unwrap();
 export const SubmitFeedbackSchema = z.object({
   type: z.enum(Object.values(FeedbackType)),
   message: z.string().min(10).max(MAX_FEEDBACK_LENGTH),

@@ -14,7 +14,7 @@ import {
   FieldSet,
 } from '@/shared/components/ui/client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { startTransition } from 'react';
 import { BsFillPersonFill } from 'react-icons/bs';
 import { IoSaveOutline } from 'react-icons/io5';
@@ -24,7 +24,6 @@ import { updateProfileFormAction } from './update-profile-action';
 
 export function EditProfileForm({ user }: { user: AuthSession['user'] }) {
   const router = useRouter();
-  const updateProfileAction = updateProfileFormAction.bind(null, usePathname());
 
   const {
     methods,
@@ -32,7 +31,7 @@ export function EditProfileForm({ user }: { user: AuthSession['user'] }) {
     isPending,
     dispatch: formDispatch,
   } = useActionForm({
-    action: updateProfileAction,
+    action: updateProfileFormAction,
     initialState: { type: 'initial' },
     formConfiguration: {
       resolver: zodResolver(UpdateProfileSchema),
@@ -112,7 +111,6 @@ export function EditProfileForm({ user }: { user: AuthSession['user'] }) {
               </>
             }
             disabled={isPending}
-            autoComplete=''
           />
         </FieldGroup>
       </FieldSet>

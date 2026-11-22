@@ -1,6 +1,6 @@
 'use server';
 
-import { ImgUploadInputSchema } from '@/features/storage/create-image-upload-url';
+import { ImageUploadInputSchema } from '@/features/storage/create-image-upload-url';
 import { getFeedbackService } from '@/infrastructure/composition/factory';
 import { ajUploadImg, handleDeniedInServerAction } from '@/lib/arcjet';
 import { request } from '@arcjet/next';
@@ -11,7 +11,7 @@ type UploadFeedbackImagesInput = {
 export async function createUploadFeedbackImageUrlsAction({
   images,
 }: UploadFeedbackImagesInput) {
-  const parsed = ImgUploadInputSchema.safeParse({ images });
+  const parsed = ImageUploadInputSchema.safeParse({ images });
   if (!parsed.success)
     return {
       type: 'error' as const,
