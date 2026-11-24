@@ -194,7 +194,12 @@ function AvatarButton({
         )}
       >
         <Avatar className='size-20 border'>
-          <AvatarImage src={src} alt={alt} className='object-cover' />
+          <AvatarImage
+            src={src}
+            alt={alt}
+            className='object-cover'
+            loading='lazy'
+          />
           <AvatarFallback className='text-2xl font-semibold'>
             {fallback}
           </AvatarFallback>

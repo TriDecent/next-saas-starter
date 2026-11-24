@@ -10,6 +10,7 @@ import { R2_PREFIX, ROUTES } from '@/shared/constants';
 import { buildPagination } from '@/shared/pagination';
 import { getErrorMessage } from '@/shared/utils';
 import type { IUserRepository } from '../repo';
+import type { IUserTransformer } from './IUserTransformer';
 import type {
   AuthenticatePriorResult,
   CreateAvatarUploadUrlInput,
@@ -29,6 +30,7 @@ export class UserService {
   constructor(
     private readonly _repo: IUserRepository,
     private readonly _storage: IStorage,
+    private readonly _transformer: IUserTransformer,
     private readonly _executor: IAuthenticatedExecutor,
     private readonly _currentSession: Session,
     private readonly _headers: Headers
@@ -80,7 +82,7 @@ export class UserService {
 
       this._userPolicy.assertCanRead(user);
 
-      return user;
+      return this._transformer.enrichAvatar(user);
     }, this.handleError);
   }
 
@@ -111,7 +113,7 @@ export class UserService {
       );
 
       return {
-        users,
+        users: await this._transformer.enrichAvatars(users),
         pagination: buildPagination({
           currentPage: page,
           limit,
@@ -252,7 +254,7 @@ export class UserService {
   }): Promise<UserMutationResult> {
     return this._executor.runSafely(async () => {
       await auth.api.updateUser({
-        body: { name, favoriteNumber, image: `${image}?v=${Date.now()}` },
+        body: { name, favoriteNumber, image },
         headers: this._headers,
       });
     }, this.handleError);

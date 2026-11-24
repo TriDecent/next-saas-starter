@@ -9,7 +9,7 @@ import { OrganizationService } from '@/features/organizations/server';
 import { S3Storage } from '@/features/storage';
 import { SubscriptionService } from '@/features/subscription/server';
 import { PrismaUserRepository } from '@/features/user/repo';
-import { UserService } from '@/features/user/server';
+import { UserService, UserTransformer } from '@/features/user/server';
 import type { Session, User } from '@/generated/prisma/client';
 import {
   AuthenticatedExecutor,
@@ -29,10 +29,14 @@ export const getUserService = cache(async (callbackUrl?: string) => {
   const { actor, session, headers } =
     await loadUserSession(resolvedCallbackUrl);
 
+  const storageService = await getStorageService();
+  const transformer = new UserTransformer(storageService);
+
   return new UserService(
     new PrismaUserRepository(),
-    await getStorageService(),
-    new AuthenticatedExecutor(actor),
+    storageService,
+    transformer,
+    new AuthenticatedExecutor(await transformer.enrichAvatar(actor)),
     session,
     headers
   );
@@ -45,10 +49,13 @@ export const getAuthService = cache(async () => {
   const actor = (session?.user ?? undefined) as User | undefined;
   const currentSession = (session?.session ?? undefined) as Session | undefined;
 
+  const storageService = await getStorageService();
+  const transformer = new UserTransformer(storageService);
+
   return new AuthService(
     new BaseExecutor(),
     headersList,
-    actor,
+    actor && (await transformer.enrichAvatar(actor)),
     currentSession
   );
 });

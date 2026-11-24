@@ -47,7 +47,7 @@ export function UserDropdownNav({
         }
       >
         <Avatar className={cn('size-14', size === 'sm' ? 'size-10' : '')}>
-          <AvatarImage src={user.image ?? ''} alt={user.name} />
+          <AvatarImage src={user.image ?? ''} alt={user.name} loading='lazy' />
           <AvatarFallback
             className={cn(
               'text-xl font-bold',
