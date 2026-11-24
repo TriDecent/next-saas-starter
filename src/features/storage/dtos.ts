@@ -38,12 +38,16 @@ export type UploadFileInput<T> = {
 
 export type UploadFileResult = ServiceResult<void, { message: string }>;
 
-export type GetSignedUrlParams = {
+export type CreateSignedUploadUrlParams = {
   key: string;
   contentType: string;
   contentLength: number;
 };
-export type GetSignedUrlResult = ServiceResult<
+export type CreateSignedUrlResult = ServiceResult<
   { url: string },
   { message: string }
 >;
+
+export type CreateSignedDownloadUrlParams = {
+  key: string;
+};

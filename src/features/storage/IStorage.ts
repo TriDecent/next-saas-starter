@@ -1,9 +1,10 @@
 import type {
+  CreateSignedDownloadUrlParams,
+  CreateSignedUploadUrlParams,
+  CreateSignedUrlResult,
   FileReturnType,
   GetFileQuery,
   GetFileResult,
-  GetSignedUrlParams,
-  GetSignedUrlResult,
   UploadFileInput,
   UploadFileResult,
 } from './dtos';
@@ -15,5 +16,10 @@ export interface IStorage {
 
   uploadFile<T>(input: UploadFileInput<T>): Promise<UploadFileResult>;
 
-  getSignedUploadUrl(params: GetSignedUrlParams): Promise<GetSignedUrlResult>;
+  createSignedUploadUrl(
+    params: CreateSignedUploadUrlParams
+  ): Promise<CreateSignedUrlResult>;
+  createSignedDownloadUrl(
+    params: CreateSignedDownloadUrlParams
+  ): Promise<CreateSignedUrlResult>;
 }

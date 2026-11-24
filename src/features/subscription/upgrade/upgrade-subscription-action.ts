@@ -31,8 +31,6 @@ export async function upgradeSubscriptionAction(
 
   const activeSub = activeSubsResponse.payload.at(0);
 
-  console.log(parsed.data);
-
   return service.upgradeSubscription({
     ...parsed.data,
     successUrl: callbackUrl,

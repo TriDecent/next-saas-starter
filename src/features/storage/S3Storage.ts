@@ -10,11 +10,11 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Readable } from 'stream';
 import { ReadableStream } from 'stream/web';
 import type {
+  CreateSignedUploadUrlParams,
+  CreateSignedUrlResult,
   FileReturnType,
   GetFileQuery,
   GetFileResult,
-  GetSignedUrlParams,
-  GetSignedUrlResult,
   ProgressUpdate,
   UploadFileInput,
   UploadFileResult,
@@ -29,7 +29,10 @@ type S3StorageDependencies = {
 
 type S3StorageConfig = {
   bucket: string;
-  uploadUrlExpiresInSeconds: number;
+  signedUrlExpiresInSeconds: {
+    upload: number;
+    download: number;
+  };
 };
 
 export class S3Storage implements IStorage {
@@ -43,7 +46,26 @@ export class S3Storage implements IStorage {
     this._config = config;
   }
 
-  getSignedUploadUrl(params: GetSignedUrlParams): Promise<GetSignedUrlResult> {
+  createSignedDownloadUrl(params: {
+    key: string;
+  }): Promise<CreateSignedUrlResult> {
+    return this._executor.runSafely(async () => {
+      const url = await getSignedUrl(
+        this._client,
+        new GetObjectCommand({
+          Bucket: this._config.bucket,
+          Key: params.key,
+        }),
+        { expiresIn: this._config.signedUrlExpiresInSeconds.download }
+      );
+
+      return { url };
+    }, this.handleError);
+  }
+
+  createSignedUploadUrl(
+    params: CreateSignedUploadUrlParams
+  ): Promise<CreateSignedUrlResult> {
     return this._executor.runSafely(async () => {
       const url = await getSignedUrl(
         this._client,
@@ -53,7 +75,7 @@ export class S3Storage implements IStorage {
           ContentType: params.contentType,
           ContentLength: params.contentLength,
         }),
-        { expiresIn: this._config.uploadUrlExpiresInSeconds }
+        { expiresIn: this._config.signedUrlExpiresInSeconds.upload }
       );
 
       return { url };
