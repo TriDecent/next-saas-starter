@@ -17,15 +17,33 @@ import {
   type UpdateRoleInput,
 } from './org-dtos';
 
-export class OrganizationService {
-  private readonly _orgPolicy = AppPolicy.getOrgPolicyFor(this.actor);
+type OrganizationServiceDependencies = {
+  serviceExecutor: IAuthenticatedExecutor;
+  repo: IOrgRepository;
+  currentSession: Session;
+  headers: Headers;
+};
 
-  constructor(
-    private readonly _serviceExecutor: IAuthenticatedExecutor,
-    private readonly _repo: IOrgRepository,
-    private readonly _currentSession: Session,
-    private readonly _headers: Headers
-  ) {}
+export class OrganizationService {
+  private readonly _serviceExecutor: IAuthenticatedExecutor;
+  private readonly _repo: IOrgRepository;
+  private readonly _currentSession: Session;
+  private readonly _headers: Headers;
+
+  private readonly _orgPolicy: ReturnType<typeof AppPolicy.getOrgPolicyFor>;
+
+  constructor({
+    serviceExecutor,
+    repo,
+    currentSession,
+    headers,
+  }: OrganizationServiceDependencies) {
+    this._serviceExecutor = serviceExecutor;
+    this._repo = repo;
+    this._currentSession = currentSession;
+    this._headers = headers;
+    this._orgPolicy = AppPolicy.getOrgPolicyFor(this.actor);
+  }
 
   createOrg(params: CreateOrgInput): Promise<OrgMutationResult> {
     return this._serviceExecutor.runSafely(async () => {

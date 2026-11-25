@@ -11,12 +11,22 @@ import type {
   SubmitFeedbackResult,
 } from './feedback-dtos';
 
+type FeedbackServiceDependencies = {
+  repo: IFeedbackRepository;
+  storage: IStorage;
+  executor: IBaseExecutor;
+};
+
 export class FeedbackService {
-  constructor(
-    private readonly _repo: IFeedbackRepository,
-    private readonly _storage: IStorage,
-    private readonly _executor: IBaseExecutor
-  ) {}
+  private readonly _repo: IFeedbackRepository;
+  private readonly _storage: IStorage;
+  private readonly _executor: IBaseExecutor;
+
+  constructor({ repo, storage, executor }: FeedbackServiceDependencies) {
+    this._repo = repo;
+    this._storage = storage;
+    this._executor = executor;
+  }
 
   submitFeedback(input: CreateFeedbackInput): Promise<SubmitFeedbackResult> {
     return this._executor.runSafely(

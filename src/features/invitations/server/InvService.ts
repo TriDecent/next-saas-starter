@@ -8,13 +8,22 @@ import type {
   InvMutationResult,
 } from './inv-dtos';
 
-export class InvService {
-  private readonly _policy = AppPolicy.getInvitationPolicyFor(this.actor);
+type InvServiceDependencies = {
+  serviceExecutor: IAuthenticatedExecutor;
+  headers: Headers;
+};
 
-  constructor(
-    private readonly _serviceExecutor: IAuthenticatedExecutor,
-    private readonly _headers: Headers
-  ) {}
+export class InvService {
+  private readonly _serviceExecutor: IAuthenticatedExecutor;
+  private readonly _headers: Headers;
+
+  private readonly _policy: ReturnType<typeof AppPolicy.getInvitationPolicyFor>;
+
+  constructor({ serviceExecutor, headers }: InvServiceDependencies) {
+    this._serviceExecutor = serviceExecutor;
+    this._headers = headers;
+    this._policy = AppPolicy.getInvitationPolicyFor(this.actor);
+  }
 
   async createInvitation(
     params: CreateInvitationInput

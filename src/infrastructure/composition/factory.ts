@@ -32,14 +32,14 @@ export const getUserService = cache(async (callbackUrl?: string) => {
   const storageService = await getStorageService();
   const transformer = new UserTransformer(storageService);
 
-  return new UserService(
-    new PrismaUserRepository(),
-    storageService,
+  return new UserService({
+    repo: new PrismaUserRepository(),
+    storage: storageService,
     transformer,
-    new AuthenticatedExecutor(await transformer.enrichAvatar(actor)),
-    session,
-    headers
-  );
+    executor: new AuthenticatedExecutor(await transformer.enrichAvatar(actor)),
+    currentSession: session,
+    headers,
+  });
 });
 
 export const getAuthService = cache(async () => {
@@ -65,12 +65,12 @@ export const getOrgService = cache(async (callbackUrl?: string) => {
   const { actor, session, headers } =
     await loadUserSession(resolvedCallbackUrl);
 
-  return new OrganizationService(
-    new AuthenticatedExecutor(actor),
-    getOrgRepo(),
-    session,
-    headers
-  );
+  return new OrganizationService({
+    serviceExecutor: new AuthenticatedExecutor(actor),
+    repo: getOrgRepo(),
+    currentSession: session,
+    headers,
+  });
 });
 
 export const getSubscriptionService = cache(async (callbackUrl?: string) => {
@@ -84,7 +84,10 @@ export const getInvService = cache(async (callbackUrl?: string) => {
   const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
   const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
 
-  return new InvService(new AuthenticatedExecutor(actor), headers);
+  return new InvService({
+    serviceExecutor: new AuthenticatedExecutor(actor),
+    headers,
+  });
 });
 
 const loadUserSession = cache(async (callbackUrl: string) => {
@@ -103,11 +106,11 @@ const loadUserSession = cache(async (callbackUrl: string) => {
 
 export const getFeedbackService = cache(
   async () =>
-    new FeedbackService(
-      new PrismaFeedbackRepository(),
-      await getStorageService(),
-      new BaseExecutor()
-    )
+    new FeedbackService({
+      repo: new PrismaFeedbackRepository(),
+      storage: await getStorageService(),
+      executor: new BaseExecutor(),
+    })
 );
 
 export const getStorageService = cache(

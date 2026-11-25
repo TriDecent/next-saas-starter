@@ -23,18 +23,43 @@ import type {
   UserMutationResult,
 } from './user-dtos';
 
-export class UserService {
-  private readonly _userPolicy = AppPolicy.getUserPolicyFor(this.actor);
-  private readonly _rolePolicy = AppPolicy.getRolePolicyFor(this.actor);
+type UserServiceDependencies = {
+  repo: IUserRepository;
+  storage: IStorage;
+  transformer: IUserTransformer;
+  executor: IAuthenticatedExecutor;
+  currentSession: Session;
+  headers: Headers;
+};
 
-  constructor(
-    private readonly _repo: IUserRepository,
-    private readonly _storage: IStorage,
-    private readonly _transformer: IUserTransformer,
-    private readonly _executor: IAuthenticatedExecutor,
-    private readonly _currentSession: Session,
-    private readonly _headers: Headers
-  ) {}
+export class UserService {
+  private readonly _repo: IUserRepository;
+  private readonly _storage: IStorage;
+  private readonly _transformer: IUserTransformer;
+  private readonly _executor: IAuthenticatedExecutor;
+  private readonly _currentSession: Session;
+  private readonly _headers: Headers;
+
+  private readonly _userPolicy: ReturnType<typeof AppPolicy.getUserPolicyFor>;
+  private readonly _rolePolicy: ReturnType<typeof AppPolicy.getRolePolicyFor>;
+
+  constructor({
+    repo,
+    storage,
+    transformer,
+    executor,
+    currentSession,
+    headers,
+  }: UserServiceDependencies) {
+    this._repo = repo;
+    this._storage = storage;
+    this._transformer = transformer;
+    this._executor = executor;
+    this._currentSession = currentSession;
+    this._headers = headers;
+    this._userPolicy = AppPolicy.getUserPolicyFor(this.actor);
+    this._rolePolicy = AppPolicy.getRolePolicyFor(this.actor);
+  }
 
   get actor() {
     return this._executor.actor;
