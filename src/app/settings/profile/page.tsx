@@ -1,4 +1,4 @@
-import { ProfileCard } from '@/features/settings';
+import { ProfileCard } from '@/features/user/profile';
 import { getUserService } from '@/infrastructure/composition/factory';
 import { SkeletonCard } from '@/shared/components';
 import { ROUTES } from '@/shared/constants';
