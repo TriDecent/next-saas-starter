@@ -1,12 +1,12 @@
 'use cache';
 
-import { SettingsTabsLayout } from '@/features/settings/client';
 import { Loading, SectionHeader } from '@/shared/components';
 import { ROUTES } from '@/shared/constants';
 import { Settings } from 'lucide-react';
 import type { Metadata } from 'next';
 import { cacheLife } from 'next/cache';
 import { Suspense, type ReactNode } from 'react';
+import { SettingsTabsLayout } from './_components/SettingsTabsLayout';
 
 export const metadata: Metadata = ROUTES.settings.metadata;
 
