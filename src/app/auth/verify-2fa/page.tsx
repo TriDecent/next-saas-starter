@@ -1,7 +1,9 @@
 'use cache';
 
-import { VerifyAuthenticator } from '@/features/auth/verify-2fa/authenticator/client';
-import { VerifyBackupCodes } from '@/features/auth/verify-2fa/backup-codes/client';
+import {
+  VerifyBackupCodes,
+  VerifyTotpWithRedirect,
+} from '@/features/auth/client';
 import { MiniLoader, SectionHeader } from '@/shared/components';
 import {
   Card,
@@ -81,7 +83,7 @@ const TWO_FACTORS_OPTIONS = [
         Authenticator
       </>
     ),
-    content: <VerifyAuthenticator />,
+    content: <VerifyTotpWithRedirect />,
     cardTitle: 'Authenticator code',
     cardDescription:
       'Enter the 6-digit code from your authenticator app (Google Authenticator, Authy, etc.).',
@@ -111,4 +113,4 @@ const TWO_FACTORS_OPTIONS = [
       </span>
     ),
   },
-];
+] as const;

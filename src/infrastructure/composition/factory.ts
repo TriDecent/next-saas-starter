@@ -52,12 +52,12 @@ export const getAuthService = cache(async () => {
   const storageService = await getStorageService();
   const transformer = new UserTransformer(storageService);
 
-  return new AuthService(
-    new BaseExecutor(),
-    headersList,
-    actor && (await transformer.enrichAvatar(actor)),
-    currentSession
-  );
+  return new AuthService({
+    executor: new BaseExecutor(),
+    headers: headersList,
+    actor: actor && (await transformer.enrichAvatar(actor)),
+    currentSession,
+  });
 });
 
 export const getOrgService = cache(async (callbackUrl?: string) => {

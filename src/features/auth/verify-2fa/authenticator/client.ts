@@ -1,1 +1,0 @@
-export { VerifyAuthenticator } from './VerifyAuthenticator';

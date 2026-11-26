@@ -11,13 +11,30 @@ import type {
   SignUpResult,
 } from './auth-dtos';
 
+type AuthServiceDependencies = {
+  executor: IBaseExecutor;
+  headers: Headers;
+  actor?: User;
+  currentSession?: Session;
+};
+
 export class AuthService {
-  constructor(
-    private readonly _executor: IBaseExecutor,
-    private readonly _headers: Headers,
-    private readonly _actor?: User,
-    private readonly _currentSession?: Session
-  ) {}
+  private readonly _executor: IBaseExecutor;
+  private readonly _headers: Headers;
+  private readonly _actor?: User;
+  private readonly _currentSession?: Session;
+
+  constructor({
+    executor,
+    headers,
+    actor,
+    currentSession,
+  }: AuthServiceDependencies) {
+    this._executor = executor;
+    this._headers = headers;
+    this._actor = actor;
+    this._currentSession = currentSession;
+  }
 
   get actor() {
     return this._actor;
