@@ -1,4 +1,4 @@
-import { DeleteAccountFlow } from '@/features/settings';
+import { DeleteAccountFlow } from '@/features/auth/account-deletion';
 import { ensureSession } from '@/infrastructure/composition/factory';
 import { SkeletonCard } from '@/shared/components';
 import {

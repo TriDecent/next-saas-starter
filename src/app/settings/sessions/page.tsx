@@ -1,4 +1,4 @@
-import { SessionsList } from '@/features/settings/client';
+import { SessionsList } from '@/features/auth/session/client';
 import { getUserService } from '@/infrastructure/composition/factory';
 import {
   Card,

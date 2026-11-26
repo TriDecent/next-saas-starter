@@ -1,5 +1,5 @@
 import { OAUTH_PROVIDERS } from '@/features/auth/oauth';
-import { ConnectedAccounts } from '@/features/settings/client';
+import { ConnectedAccounts } from '@/features/auth/linked-accounts/client';
 import { getUserService } from '@/infrastructure/composition/factory';
 import {
   Card,
