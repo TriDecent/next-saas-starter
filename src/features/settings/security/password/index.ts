@@ -1,1 +1,0 @@
-export { RequestPasswordResetCard } from './RequestPasswordResetCard';

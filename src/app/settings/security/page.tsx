@@ -1,10 +1,10 @@
 import { AuthenticatePriorServerBoundary } from '@/features/auth';
+import { ChangePasswordCard } from '@/features/auth/password/change-password/client';
 import { SudoTokenTimeLeft } from '@/features/auth/authenticate-prior/client';
 import { ChangeEmailCard } from '@/features/auth/change-email';
 import { PasskeysList } from '@/features/auth/passkey';
+import { RequestPasswordResetCard } from '@/features/auth/password';
 import { TwoFactorsCard } from '@/features/auth/two-factor';
-import { RequestPasswordResetCard } from '@/features/settings';
-import { ChangePasswordCard } from '@/features/settings/security/password/client';
 import { getUserService } from '@/infrastructure/composition/factory';
 import { SkeletonCard } from '@/shared/components';
 import { ROUTES } from '@/shared/constants';

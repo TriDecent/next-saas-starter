@@ -3,4 +3,4 @@ export {
   createSudoToken,
   verifySudoToken,
 } from './authenticate-prior';
-export { ResetPasswordCard, UpdatePasswordCard } from './reset-password';
+export { ResetPasswordCard, UpdatePasswordCard } from './password';

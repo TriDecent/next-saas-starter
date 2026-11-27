@@ -1,0 +1,1 @@
+export { UpdatePasswordCard } from './UpdatePasswordCard';

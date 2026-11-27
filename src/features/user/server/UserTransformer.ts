@@ -14,8 +14,6 @@ export class UserTransformer implements IUserTransformer {
   async enrichAvatar<T extends User>(user: T): Promise<T> {
     if (!user.image) return user;
 
-    console.log('enrichAvatar', user.image);
-
     const createResult = await this._storage.createSignedDownloadUrl({
       key: user.image,
     });
