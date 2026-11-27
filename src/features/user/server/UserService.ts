@@ -28,6 +28,7 @@ type UserServiceDependencies = {
   storage: IStorage;
   transformer: IUserTransformer;
   executor: IAuthenticatedExecutor;
+  actor: User;
   currentSession: Session;
   headers: Headers;
 };
@@ -37,6 +38,7 @@ export class UserService {
   private readonly _storage: IStorage;
   private readonly _transformer: IUserTransformer;
   private readonly _executor: IAuthenticatedExecutor;
+  private readonly _actor: User;
   private readonly _currentSession: Session;
   private readonly _headers: Headers;
 
@@ -48,6 +50,7 @@ export class UserService {
     storage,
     transformer,
     executor,
+    actor,
     currentSession,
     headers,
   }: UserServiceDependencies) {
@@ -55,14 +58,15 @@ export class UserService {
     this._storage = storage;
     this._transformer = transformer;
     this._executor = executor;
+    this._actor = actor;
     this._currentSession = currentSession;
     this._headers = headers;
-    this._userPolicy = AppPolicy.getUserPolicyFor(this.actor);
-    this._rolePolicy = AppPolicy.getRolePolicyFor(this.actor);
+    this._userPolicy = AppPolicy.getUserPolicyFor(this._actor);
+    this._rolePolicy = AppPolicy.getRolePolicyFor(this._actor);
   }
 
   get actor() {
-    return this._executor.actor;
+    return this._actor;
   }
 
   get currentSession() {
@@ -289,10 +293,12 @@ export class UserService {
     { newEmail, callbackURL }: { newEmail: string; callbackURL: string },
     sudoToken?: string
   ): Promise<UserMutationResult> {
-    return this._executor.runWithSudo(
-      sudoToken,
-      'You must re-authenticate to change your email address.',
-      async () => {
+    return this._executor.runWithSudo({
+      actorId: this._actor.id,
+      token: sudoToken,
+      invalidTokenMessage:
+        'You must re-authenticate to change your email address.',
+      operation: async () => {
         this._userPolicy.assertCanChangeEmail();
 
         await auth.api.changeEmail({
@@ -300,25 +306,26 @@ export class UserService {
           headers: this._headers,
         });
       },
-      this.handleError
-    );
+      toErrorPayload: this.handleError,
+    });
   }
 
   deletePasskey(
     passkeyId: string,
     sudoToken?: string
   ): Promise<UserMutationResult> {
-    return this._executor.runWithSudo(
-      sudoToken,
-      'You must re-authenticate to perform this action',
-      async () => {
+    return this._executor.runWithSudo({
+      actorId: this._actor.id,
+      token: sudoToken,
+      invalidTokenMessage: 'You must re-authenticate to perform this action',
+      operation: async () => {
         await auth.api.deletePasskey({
           body: { id: passkeyId },
           headers: this._headers,
         });
       },
-      this.handleError
-    );
+      toErrorPayload: this.handleError,
+    });
   }
 
   changePassword(
@@ -329,10 +336,11 @@ export class UserService {
     },
     sudoToken?: string
   ): Promise<UserMutationResult> {
-    return this._executor.runWithSudo(
-      sudoToken,
-      'Please re-authenticate to change your password.',
-      async () => {
+    return this._executor.runWithSudo({
+      actorId: this._actor.id,
+      token: sudoToken,
+      invalidTokenMessage: 'Please re-authenticate to change your password.',
+      operation: async () => {
         this._userPolicy.assertCanChangePassword();
 
         await auth.api.changePassword({
@@ -340,32 +348,36 @@ export class UserService {
           headers: this._headers,
         });
       },
-      this.handleError
-    );
+      toErrorPayload: this.handleError,
+    });
   }
 
   disable2FA(
     password: string,
     sudoToken?: string
   ): Promise<UserMutationResult> {
-    return this._executor.runWithSudo(
-      sudoToken,
-      'You must re-authenticate to disable 2FA authentication.',
-      async () => {
+    return this._executor.runWithSudo({
+      actorId: this._actor.id,
+      token: sudoToken,
+      invalidTokenMessage:
+        'You must re-authenticate to disable 2FA authentication.',
+      operation: async () => {
         await auth.api.disableTwoFactor({
           body: { password },
           headers: this._headers,
         });
       },
-      this.handleError
-    );
+      toErrorPayload: this.handleError,
+    });
   }
 
   enable2FA(password: string, sudoToken?: string): Promise<Enable2FAResult> {
-    return this._executor.runWithSudo(
-      sudoToken,
-      'You must re-authenticate to enable 2FA authentication.',
-      () => {
+    return this._executor.runWithSudo({
+      actorId: this._actor.id,
+      token: sudoToken,
+      invalidTokenMessage:
+        'You must re-authenticate to enable 2FA authentication.',
+      operation: () => {
         this._userPolicy.assertCanEnable2FA();
 
         return auth.api.enableTwoFactor({
@@ -373,8 +385,8 @@ export class UserService {
           headers: this._headers,
         });
       },
-      this.handleError
-    );
+      toErrorPayload: this.handleError,
+    });
   }
 
   generateBackUpCodes({

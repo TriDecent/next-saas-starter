@@ -3,38 +3,34 @@ import type { User } from '@/generated/prisma/client';
 import type { ServiceResult } from '@/shared/types';
 import { BaseExecutor, type IBaseExecutor } from './BaseExecutor';
 
+export type RunWithSudoInput<TSuccess, TError> = {
+  actorId: User['id'];
+  token?: string;
+  invalidTokenMessage: string;
+  operation: () => Promise<TSuccess>;
+  toErrorPayload: (error: unknown) => TError;
+};
+
 export interface IAuthenticatedExecutor extends IBaseExecutor {
   runWithSudo<TSuccess, TError>(
-    token: string | undefined,
-    invalidTokenMessage: string,
-    operation: () => Promise<TSuccess>,
-    toErrorPayload: (error: unknown) => TError
+    input: RunWithSudoInput<TSuccess, TError>
   ): Promise<ServiceResult<TSuccess, TError>>;
-
-  get actor(): User;
 }
 
 export class AuthenticatedExecutor
   extends BaseExecutor
   implements IAuthenticatedExecutor
 {
-  constructor(private readonly _actor: User) {
-    super();
-  }
-
-  get actor() {
-    return this._actor;
-  }
-
-  async runWithSudo<TSuccess, TError>(
-    token: string | undefined,
-    invalidTokenMessage: string,
-    operation: () => Promise<TSuccess>,
-    toErrorPayload: (error: unknown) => TError
-  ): Promise<ServiceResult<TSuccess, TError>> {
-    const isValid = token
-      ? await verifySudoToken(token, this._actor.id)
-      : false;
+  async runWithSudo<TSuccess, TError>({
+    actorId,
+    token,
+    invalidTokenMessage,
+    operation,
+    toErrorPayload,
+  }: RunWithSudoInput<TSuccess, TError>): Promise<
+    ServiceResult<TSuccess, TError>
+  > {
+    const isValid = token ? await verifySudoToken(token, actorId) : false;
 
     return isValid
       ? this.runSafely(operation, toErrorPayload)

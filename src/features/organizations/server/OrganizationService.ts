@@ -1,5 +1,5 @@
 import { AppPolicy } from '@/features/authorization/global';
-import type { Session } from '@/generated/prisma/client';
+import type { Session, User } from '@/generated/prisma/client';
 import type { IAuthenticatedExecutor } from '@/infrastructure/executors';
 import { auth } from '@/lib/auth';
 import { buildPagination } from '@/shared/pagination';
@@ -20,6 +20,7 @@ import {
 type OrganizationServiceDependencies = {
   serviceExecutor: IAuthenticatedExecutor;
   repo: IOrgRepository;
+  actor: User;
   currentSession: Session;
   headers: Headers;
 };
@@ -27,6 +28,7 @@ type OrganizationServiceDependencies = {
 export class OrganizationService {
   private readonly _serviceExecutor: IAuthenticatedExecutor;
   private readonly _repo: IOrgRepository;
+  private readonly _actor: User;
   private readonly _currentSession: Session;
   private readonly _headers: Headers;
 
@@ -35,14 +37,16 @@ export class OrganizationService {
   constructor({
     serviceExecutor,
     repo,
+    actor,
     currentSession,
     headers,
   }: OrganizationServiceDependencies) {
     this._serviceExecutor = serviceExecutor;
     this._repo = repo;
+    this._actor = actor;
     this._currentSession = currentSession;
     this._headers = headers;
-    this._orgPolicy = AppPolicy.getOrgPolicyFor(this.actor);
+    this._orgPolicy = AppPolicy.getOrgPolicyFor(this._actor);
   }
 
   createOrg(params: CreateOrgInput): Promise<OrgMutationResult> {
@@ -174,7 +178,7 @@ export class OrganizationService {
   }
 
   get actor() {
-    return this._serviceExecutor.actor;
+    return this._actor;
   }
 
   private handleError(error: unknown): { message: string } {

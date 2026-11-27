@@ -1,4 +1,5 @@
 import { AppPolicy } from '@/features/authorization/global';
+import type { User } from '@/generated/prisma/client';
 import type { IAuthenticatedExecutor } from '@/infrastructure/executors';
 import { auth } from '@/lib/auth';
 import { getErrorMessage } from '@/shared/utils';
@@ -10,19 +11,22 @@ import type {
 
 type InvServiceDependencies = {
   serviceExecutor: IAuthenticatedExecutor;
+  actor: User;
   headers: Headers;
 };
 
 export class InvService {
   private readonly _serviceExecutor: IAuthenticatedExecutor;
+  private readonly _actor: User;
   private readonly _headers: Headers;
 
   private readonly _policy: ReturnType<typeof AppPolicy.getInvitationPolicyFor>;
 
-  constructor({ serviceExecutor, headers }: InvServiceDependencies) {
+  constructor({ serviceExecutor, actor, headers }: InvServiceDependencies) {
     this._serviceExecutor = serviceExecutor;
+    this._actor = actor;
     this._headers = headers;
-    this._policy = AppPolicy.getInvitationPolicyFor(this.actor);
+    this._policy = AppPolicy.getInvitationPolicyFor(this._actor);
   }
 
   async createInvitation(
@@ -77,7 +81,7 @@ export class InvService {
   }
 
   get actor() {
-    return this._serviceExecutor.actor;
+    return this._actor;
   }
   private handleError(error: unknown): { message: string } {
     return { message: getErrorMessage(error) };

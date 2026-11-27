@@ -36,7 +36,8 @@ export const getUserService = cache(async (callbackUrl?: string) => {
     repo: new PrismaUserRepository(),
     storage: storageService,
     transformer,
-    executor: new AuthenticatedExecutor(await transformer.enrichAvatar(actor)),
+    executor: new AuthenticatedExecutor(),
+    actor: await transformer.enrichAvatar(actor),
     currentSession: session,
     headers,
   });
@@ -66,8 +67,9 @@ export const getOrgService = cache(async (callbackUrl?: string) => {
     await loadUserSession(resolvedCallbackUrl);
 
   return new OrganizationService({
-    serviceExecutor: new AuthenticatedExecutor(actor),
+    serviceExecutor: new AuthenticatedExecutor(),
     repo: getOrgRepo(),
+    actor,
     currentSession: session,
     headers,
   });
@@ -77,7 +79,11 @@ export const getSubscriptionService = cache(async (callbackUrl?: string) => {
   const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
   const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
 
-  return new SubscriptionService(new AuthenticatedExecutor(actor), headers);
+  return new SubscriptionService({
+    actor,
+    serviceExecutor: new AuthenticatedExecutor(),
+    headers,
+  });
 });
 
 export const getInvService = cache(async (callbackUrl?: string) => {
@@ -85,7 +91,8 @@ export const getInvService = cache(async (callbackUrl?: string) => {
   const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
 
   return new InvService({
-    serviceExecutor: new AuthenticatedExecutor(actor),
+    serviceExecutor: new AuthenticatedExecutor(),
+    actor,
     headers,
   });
 });

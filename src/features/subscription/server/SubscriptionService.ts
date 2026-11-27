@@ -1,3 +1,4 @@
+import type { User } from '@/generated/prisma/client';
 import type { IAuthenticatedExecutor } from '@/infrastructure/executors';
 import { auth, SUBSCRIPTION_PLAN, type SubscriptionPlan } from '@/lib/auth';
 import { stripeClient } from '@/lib/stripe';
@@ -11,6 +12,12 @@ import type {
   UpgradeSubscriptionInput,
   UpgradeSubscriptionResult,
 } from './subscription-dtos';
+
+type SubscriptionServiceDependencies = {
+  actor: User;
+  serviceExecutor: IAuthenticatedExecutor;
+  headers: Headers;
+};
 
 export class SubscriptionService {
   private readonly _plans = [
@@ -53,10 +60,19 @@ export class SubscriptionService {
     },
   ] as const satisfies Omit<SubscriptionPlanDetails, 'prices'>[];
 
-  constructor(
-    private readonly _serviceExecutor: IAuthenticatedExecutor,
-    private readonly _headers: Headers
-  ) {}
+  private readonly _actor: User;
+  private readonly _serviceExecutor: IAuthenticatedExecutor;
+  private readonly _headers: Headers;
+
+  constructor({
+    actor,
+    serviceExecutor,
+    headers,
+  }: SubscriptionServiceDependencies) {
+    this._actor = actor;
+    this._serviceExecutor = serviceExecutor;
+    this._headers = headers;
+  }
 
   async getSubscriptionPlans(): Promise<SubscriptionPlanDetails[]> {
     return Promise.all(
@@ -158,7 +174,7 @@ export class SubscriptionService {
   }
 
   public get actor() {
-    return this._serviceExecutor.actor;
+    return this._actor;
   }
 
   private handleError(error: unknown): { message: string } {
