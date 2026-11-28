@@ -1,5 +1,5 @@
 import { SessionsList } from '@/features/auth/session/client';
-import { getUserService } from '@/infrastructure/composition/factory';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import {
   Card,
   CardContent,
@@ -13,8 +13,9 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const user = (await getUserService(ROUTES.settings.nested.sessions.href))
-    .actor;
+  const user = (
+    await getAccountSecurityService(ROUTES.settings.nested.sessions.href)
+  ).actor;
 
   return {
     ...ROUTES.settings.nested.sessions.metadata,
@@ -41,7 +42,9 @@ export default async function SessionsPage() {
 }
 
 async function SessionsContent() {
-  const service = await getUserService(ROUTES.settings.nested.sessions.href);
+  const service = await getAccountSecurityService(
+    ROUTES.settings.nested.sessions.href
+  );
   const sessions = await service.listMySessions();
 
   return (

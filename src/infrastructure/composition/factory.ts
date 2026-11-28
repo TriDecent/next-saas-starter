@@ -1,6 +1,11 @@
 'use server';
 
-import { AuthService, type IAuthService } from '@/features/auth/server';
+import {
+  AccountSecurityService,
+  AuthService,
+  type IAccountSecurityService,
+  type IAuthService,
+} from '@/features/auth/server';
 import { PrismaFeedbackRepository } from '@/features/feedback/repo';
 import {
   FeedbackService,
@@ -75,6 +80,21 @@ export const getAuthService = cache(async (): Promise<IAuthService> => {
     currentSession,
   });
 });
+
+export const getAccountSecurityService = cache(
+  async (callbackUrl?: string): Promise<IAccountSecurityService> => {
+    const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+    const { actor, session, headers } =
+      await loadUserSession(resolvedCallbackUrl);
+
+    return new AccountSecurityService({
+      executor: new AuthenticatedExecutor(),
+      actor,
+      currentSession: session,
+      headers,
+    });
+  }
+);
 
 export const getOrgService = cache(
   async (callbackUrl?: string): Promise<IOrganizationService> => {

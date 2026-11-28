@@ -1,7 +1,7 @@
 'use server';
 
 import { BasicAuthSchema, TwoFAAuthSchema } from '@/features/auth/schema';
-import { getUserService } from '@/infrastructure/composition/factory';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import { ajLaxAuthenticated, handleDeniedInServerAction } from '@/lib/arcjet';
 import type { ActionState } from '@/shared/components/form/client';
 import { COOKIES, ROUTES } from '@/shared/constants';
@@ -19,7 +19,9 @@ export async function authenticatePriorAction(
 ): Promise<AuthenticatePriorState> {
   const [req, cookiesList] = await Promise.all([request(), cookies()]);
 
-  const service = await getUserService(ROUTES.settings.nested.security.href);
+  const service = await getAccountSecurityService(
+    ROUTES.settings.nested.security.href
+  );
 
   const schema = service.actor.twoFactorEnabled
     ? TwoFAAuthSchema

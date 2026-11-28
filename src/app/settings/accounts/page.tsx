@@ -1,6 +1,6 @@
 import { OAUTH_PROVIDERS } from '@/features/auth/oauth';
 import { ConnectedAccounts } from '@/features/auth/linked-accounts/client';
-import { getUserService } from '@/infrastructure/composition/factory';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import {
   Card,
   CardContent,
@@ -16,8 +16,9 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const user = (await getUserService(ROUTES.settings.nested.accounts.href))
-    .actor;
+  const user = (
+    await getAccountSecurityService(ROUTES.settings.nested.accounts.href)
+  ).actor;
 
   return {
     ...ROUTES.settings.nested.accounts.metadata,
@@ -55,7 +56,9 @@ export default async function AccountsPage() {
 }
 
 async function AccountsContent() {
-  const service = await getUserService(ROUTES.settings.nested.accounts.href);
+  const service = await getAccountSecurityService(
+    ROUTES.settings.nested.accounts.href
+  );
   const accounts = await service.listMyAccounts();
 
   return <ConnectedAccounts accounts={accounts} />;

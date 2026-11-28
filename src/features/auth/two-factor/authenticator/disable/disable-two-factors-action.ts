@@ -1,7 +1,7 @@
 'use server';
 
-import type { UserMutationResult } from '@/features/user/server';
-import { getUserService } from '@/infrastructure/composition/factory';
+import type { AccountSecurityMutationResult } from '@/features/auth/server';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import {
   ajRestrictiveAuthenticated,
   handleDeniedInServerAction,
@@ -12,10 +12,12 @@ import { cookies } from 'next/headers';
 
 export async function disableTwoFactorsAction(
   password: string
-): Promise<UserMutationResult> {
+): Promise<AccountSecurityMutationResult> {
   const [req, cookiesList] = await Promise.all([request(), cookies()]);
 
-  const service = await getUserService(ROUTES.settings.nested.security.href);
+  const service = await getAccountSecurityService(
+    ROUTES.settings.nested.security.href
+  );
 
   const decision = await ajRestrictiveAuthenticated.protect(req, {
     action: 'disable-2fa',

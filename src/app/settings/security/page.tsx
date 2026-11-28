@@ -5,15 +5,16 @@ import { ChangeEmailCard } from '@/features/auth/change-email';
 import { PasskeysList } from '@/features/auth/passkey';
 import { RequestPasswordResetCard } from '@/features/auth/password';
 import { TwoFactorsCard } from '@/features/auth/two-factor';
-import { getUserService } from '@/infrastructure/composition/factory';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import { SkeletonCard } from '@/shared/components';
 import { ROUTES } from '@/shared/constants';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const user = (await getUserService(ROUTES.settings.nested.security.href))
-    .actor;
+  const user = (
+    await getAccountSecurityService(ROUTES.settings.nested.security.href)
+  ).actor;
 
   return {
     ...ROUTES.settings.nested.security.metadata,
@@ -30,7 +31,9 @@ export default async function SecurityPage() {
 }
 
 async function SecurityContent() {
-  const service = await getUserService(ROUTES.settings.nested.security.href);
+  const service = await getAccountSecurityService(
+    ROUTES.settings.nested.security.href
+  );
 
   const [accounts, passkeys] = await Promise.all([
     service.listMyAccounts(),

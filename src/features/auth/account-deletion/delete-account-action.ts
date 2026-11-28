@@ -1,6 +1,6 @@
 'use server';
 
-import { getUserService } from '@/infrastructure/composition/factory';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import {
   ajExtremeRestrictiveAuthenticated,
   handleDeniedInServerAction,
@@ -10,7 +10,9 @@ import { request } from '@arcjet/next';
 import { refresh } from 'next/cache';
 
 export async function deleteAccountAction(token?: string) {
-  const service = await getUserService(ROUTES.settings.nested.danger.href);
+  const service = await getAccountSecurityService(
+    ROUTES.settings.nested.danger.href
+  );
 
   const decision = await ajExtremeRestrictiveAuthenticated.protect(
     await request(),

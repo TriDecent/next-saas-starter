@@ -1,7 +1,7 @@
 'use server';
 
-import type { UserMutationResult } from '@/features/user/server';
-import { getUserService } from '@/infrastructure/composition/factory';
+import type { AccountSecurityMutationResult } from '@/features/auth/server';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import {
   ajEmailSend,
   ajLaxAuthenticated,
@@ -26,7 +26,7 @@ export async function changeEmailFormAction(
 ): Promise<ChangeEmailState> {
   const [req, service] = await Promise.all([
     request(),
-    getUserService(callbackURL),
+    getAccountSecurityService(callbackURL),
   ]);
 
   const decision = await ajLaxAuthenticated.protect(req, {
@@ -47,10 +47,10 @@ export async function changeEmailFormAction(
 export async function changeEmailAction(
   { newEmail }: ChangeEmailParams,
   callbackURL: string
-): Promise<UserMutationResult> {
+): Promise<AccountSecurityMutationResult> {
   const [req, service, cookiesList] = await Promise.all([
     request(),
-    getUserService(callbackURL),
+    getAccountSecurityService(callbackURL),
     cookies(),
   ]);
 

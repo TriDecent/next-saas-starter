@@ -1,7 +1,7 @@
 'use server';
 
 import { ChangePasswordSchema } from '@/features/auth/schema';
-import { getUserService } from '@/infrastructure/composition/factory';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import {
   ajRestrictiveAuthenticated,
   handleDeniedInServerAction,
@@ -18,7 +18,9 @@ export async function changePasswordAction(
   input: unknown
 ): Promise<ChangePasswordState> {
   const [cookiesList, reqList] = await Promise.all([cookies(), request()]);
-  const service = await getUserService(ROUTES.settings.nested.security.href);
+  const service = await getAccountSecurityService(
+    ROUTES.settings.nested.security.href
+  );
 
   const parsedResult = ChangePasswordSchema.safeParse(input);
 

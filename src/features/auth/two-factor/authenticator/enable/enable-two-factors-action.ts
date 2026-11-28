@@ -1,7 +1,7 @@
 'use server';
 
-import type { Enable2FAResult } from '@/features/user/server';
-import { getUserService } from '@/infrastructure/composition/factory';
+import type { Enable2FAResult } from '@/features/auth/server';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import {
   ajRestrictiveAuthenticated,
   handleDeniedInServerAction,
@@ -14,7 +14,9 @@ export async function enableTwoFactorsAction(
   password: string
 ): Promise<Enable2FAResult> {
   const [req, cookiesList] = await Promise.all([request(), cookies()]);
-  const service = await getUserService(ROUTES.settings.nested.security.href);
+  const service = await getAccountSecurityService(
+    ROUTES.settings.nested.security.href
+  );
 
   const decision = await ajRestrictiveAuthenticated.protect(req, {
     action: 'enable-2fa',

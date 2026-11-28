@@ -12,22 +12,7 @@ export type ListUsersQuery = {
 export type ListUsersResult = ServiceResult<ListUsersData, { message: string }>;
 export type ListUsersData = { users: User[]; pagination: Pagination };
 export type GetUserByIdResult = ServiceResult<User | null, { message: string }>;
-export type AuthenticatePriorResult = ServiceResult<
-  { sudoToken: string },
-  { message: string }
->;
 export type UserMutationResult = ServiceResult<void, { message: string }>;
-export type Enable2FAResult = ServiceResult<
-  {
-    totpURI: string;
-    backupCodes: string[];
-  },
-  { message: string }
->;
-export type GenerateBackUpCodesResult = ServiceResult<
-  { backupCodes: string[] },
-  { message: string }
->;
 
 export type CreateAvatarUploadUrlInput = ImageUploadInput['images'][number];
 export type CreateAvatarUploadUrlResult = ServiceResult<

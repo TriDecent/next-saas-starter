@@ -1,8 +1,8 @@
 'use server';
 
 import { TwoFAAuthSchema } from '@/features/auth/schema';
-import type { GenerateBackUpCodesResult } from '@/features/user/server';
-import { getUserService } from '@/infrastructure/composition/factory';
+import type { GenerateBackUpCodesResult } from '@/features/auth/server';
+import { getAccountSecurityService } from '@/infrastructure/composition/factory';
 import {
   ajRestrictiveAuthenticated,
   handleDeniedInServerAction,
@@ -21,7 +21,7 @@ export async function generateBackupCodesAction(
   input: unknown
 ): Promise<GenerateBackupCodesState> {
   const [service, req] = await Promise.all([
-    getUserService(ROUTES.settings.nested.security.href),
+    getAccountSecurityService(ROUTES.settings.nested.security.href),
     request(),
   ]);
 

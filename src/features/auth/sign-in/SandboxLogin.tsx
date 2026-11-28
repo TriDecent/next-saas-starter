@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui';
+import { ROUTES } from '@/shared/constants';
 import { ChevronDown, Loader, Lock, Shield, UserCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
@@ -43,7 +44,8 @@ export function SandboxSignIn() {
 
       if (result.type === 'success') {
         toast.success(`Signed in as ${role} successfully!`);
-        router.refresh();
+        router.replace(ROUTES.home.href);
+        return;
       }
 
       toast.error(`Failed to sign in as ${role}. Please try again.`);

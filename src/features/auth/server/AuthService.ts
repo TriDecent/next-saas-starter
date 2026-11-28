@@ -153,9 +153,7 @@ export class AuthService implements IAuthService {
           'You can only send verification emails to your own email.'
         );
 
-      await auth.api.sendVerificationEmail({
-        body: { email, callbackURL },
-      });
+      await auth.api.sendVerificationEmail({ body: { email, callbackURL } });
     }, this.handleError);
   }
 
