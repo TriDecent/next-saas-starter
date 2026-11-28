@@ -10,6 +10,7 @@ import type {
   MessageError,
   SubmitFeedbackResult,
 } from './feedback-dtos';
+import type { IFeedbackService } from './IFeedbackService';
 
 type FeedbackServiceDependencies = {
   repo: IFeedbackRepository;
@@ -17,7 +18,7 @@ type FeedbackServiceDependencies = {
   executor: IBaseExecutor;
 };
 
-export class FeedbackService {
+export class FeedbackService implements IFeedbackService {
   private readonly _repo: IFeedbackRepository;
   private readonly _storage: IStorage;
   private readonly _executor: IBaseExecutor;

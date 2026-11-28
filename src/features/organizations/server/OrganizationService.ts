@@ -16,6 +16,7 @@ import {
   type UpdateOrgInput,
   type UpdateRoleInput,
 } from './org-dtos';
+import type { IOrganizationService } from './IOrganizationService';
 
 type OrganizationServiceDependencies = {
   serviceExecutor: IAuthenticatedExecutor;
@@ -25,7 +26,7 @@ type OrganizationServiceDependencies = {
   headers: Headers;
 };
 
-export class OrganizationService {
+export class OrganizationService implements IOrganizationService {
   private readonly _serviceExecutor: IAuthenticatedExecutor;
   private readonly _repo: IOrgRepository;
   private readonly _actor: User;

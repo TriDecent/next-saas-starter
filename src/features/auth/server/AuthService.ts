@@ -10,6 +10,7 @@ import type {
   SignInResult,
   SignUpResult,
 } from './auth-dtos';
+import type { IAuthService } from './IAuthService';
 
 type AuthServiceDependencies = {
   executor: IBaseExecutor;
@@ -18,7 +19,7 @@ type AuthServiceDependencies = {
   currentSession?: Session;
 };
 
-export class AuthService {
+export class AuthService implements IAuthService {
   private readonly _executor: IBaseExecutor;
   private readonly _headers: Headers;
   private readonly _actor?: User;

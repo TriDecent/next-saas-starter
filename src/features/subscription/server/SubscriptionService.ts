@@ -12,6 +12,7 @@ import type {
   UpgradeSubscriptionInput,
   UpgradeSubscriptionResult,
 } from './subscription-dtos';
+import type { ISubscriptionService } from './ISubscriptionService';
 
 type SubscriptionServiceDependencies = {
   actor: User;
@@ -19,7 +20,7 @@ type SubscriptionServiceDependencies = {
   headers: Headers;
 };
 
-export class SubscriptionService {
+export class SubscriptionService implements ISubscriptionService {
   private readonly _plans = [
     {
       name: SUBSCRIPTION_PLAN.standard.name,

@@ -11,9 +11,7 @@ export const metadata: Metadata = ROUTES.error.metadata;
 
 export default async function ErrorPage({
   searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}: PageProps<'/error'>) {
   const parsedResult = paramsSchema.safeParse(await searchParams);
   const error = getErrorDefinition(
     parsedResult.success ? parsedResult.data.code : 'GENERAL'

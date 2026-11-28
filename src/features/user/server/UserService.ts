@@ -22,6 +22,7 @@ import type {
   ListUsersResult,
   UserMutationResult,
 } from './user-dtos';
+import type { IUserService } from './IUserService';
 
 type UserServiceDependencies = {
   repo: IUserRepository;
@@ -33,7 +34,7 @@ type UserServiceDependencies = {
   headers: Headers;
 };
 
-export class UserService {
+export class UserService implements IUserService {
   private readonly _repo: IUserRepository;
   private readonly _storage: IStorage;
   private readonly _transformer: IUserTransformer;

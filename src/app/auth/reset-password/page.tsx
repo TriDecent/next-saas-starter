@@ -12,9 +12,7 @@ const searchParamsSchema = z.object({ token: z.string() });
 
 export default async function ResetPasswordPage({
   searchParams,
-}: {
-  searchParams: Promise<unknown>;
-}) {
+}: PageProps<'/auth/reset-password'>) {
   return (
     <section className='space-y-8'>
       <SectionHeader icon={KeyRound} title='Reset Your Password' />

@@ -25,7 +25,7 @@ import { ROUTES } from '@/shared/constants';
 import { RouteContextProvider } from '@/shared/context';
 import { PAGINATION_DEFAULTS } from '@/shared/pagination';
 
-type PageParams = { params: Promise<{ slug: string }> };
+type PageParams = Pick<PageProps<'/organizations/[slug]'>, 'params'>;
 
 const getOrgDetails = cache(async (slug: string) => {
   const service = await getOrgService(`${ROUTES.organizations.href}/${slug}`);

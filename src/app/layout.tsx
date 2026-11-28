@@ -24,11 +24,7 @@ const geistSans = Geist({
 
 export const metadata: Metadata = ROUTES.root.metadata;
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: LayoutProps<'/'>) {
   const mem = process.memoryUsage();
   console.log(
     `📊 RAM Heap Used: ${(mem.heapUsed / 1024 / 1024).toFixed(2)} MB`

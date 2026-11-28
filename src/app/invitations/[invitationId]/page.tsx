@@ -14,13 +14,9 @@ import { MdApproval } from 'react-icons/md';
 export const metadata: Metadata =
   ROUTES.invitations.nested['approval-process'].metadata;
 
-type Params = { invitationId: string };
-
 export default async function ApprovalProcessPage({
   params,
-}: {
-  params: Promise<Params>;
-}) {
+}: PageProps<'/invitations/[invitationId]'>) {
   return (
     <section className='space-y-6'>
       <SectionHeader
@@ -35,8 +31,9 @@ export default async function ApprovalProcessPage({
     </section>
   );
 }
+type PageParams = Pick<PageProps<'/invitations/[invitationId]'>, 'params'>;
 
-async function Wrapper({ params }: { params: Promise<Params> }) {
+async function Wrapper({ params }: PageParams) {
   const invitationId = (await params).invitationId;
   const service = await getInvService(
     `${ROUTES.invitations.href}/${invitationId}`

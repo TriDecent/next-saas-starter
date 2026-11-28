@@ -16,9 +16,7 @@ export const metadata: Metadata = ROUTES.admin.metadata;
 
 export default async function AdminPage({
   searchParams,
-}: {
-  searchParams: Promise<unknown>;
-}) {
+}: PageProps<'/admin'>) {
   return (
     <section className='min-h-screen space-y-8'>
       <SectionHeader

@@ -1,15 +1,28 @@
 'use server';
 
-import { AuthService } from '@/features/auth/server';
+import { AuthService, type IAuthService } from '@/features/auth/server';
 import { PrismaFeedbackRepository } from '@/features/feedback/repo';
-import { FeedbackService } from '@/features/feedback/server';
-import { InvService } from '@/features/invitations/server';
+import {
+  FeedbackService,
+  type IFeedbackService,
+} from '@/features/feedback/server';
+import { InvService, type IInvService } from '@/features/invitations/server';
 import { getOrgRepo } from '@/features/organizations/repo';
-import { OrganizationService } from '@/features/organizations/server';
-import { S3Storage } from '@/features/storage';
-import { SubscriptionService } from '@/features/subscription/server';
+import {
+  OrganizationService,
+  type IOrganizationService,
+} from '@/features/organizations/server';
+import { S3Storage, type IStorage } from '@/features/storage';
+import {
+  SubscriptionService,
+  type ISubscriptionService,
+} from '@/features/subscription/server';
 import { PrismaUserRepository } from '@/features/user/repo';
-import { UserService, UserTransformer } from '@/features/user/server';
+import {
+  UserService,
+  UserTransformer,
+  type IUserService,
+} from '@/features/user/server';
 import type { Session, User } from '@/generated/prisma/client';
 import {
   AuthenticatedExecutor,
@@ -24,26 +37,28 @@ import { redirect } from 'next/navigation';
 import { NextRequest, NextResponse } from 'next/server';
 import { cache } from 'react';
 
-export const getUserService = cache(async (callbackUrl?: string) => {
-  const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
-  const { actor, session, headers } =
-    await loadUserSession(resolvedCallbackUrl);
+export const getUserService = cache(
+  async (callbackUrl?: string): Promise<IUserService> => {
+    const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+    const { actor, session, headers } =
+      await loadUserSession(resolvedCallbackUrl);
 
-  const storageService = await getStorageService();
-  const transformer = new UserTransformer(storageService);
+    const storageService = await getStorageService();
+    const transformer = new UserTransformer(storageService);
 
-  return new UserService({
-    repo: new PrismaUserRepository(),
-    storage: storageService,
-    transformer,
-    executor: new AuthenticatedExecutor(),
-    actor: await transformer.enrichAvatar(actor),
-    currentSession: session,
-    headers,
-  });
-});
+    return new UserService({
+      repo: new PrismaUserRepository(),
+      storage: storageService,
+      transformer,
+      executor: new AuthenticatedExecutor(),
+      actor: await transformer.enrichAvatar(actor),
+      currentSession: session,
+      headers,
+    });
+  }
+);
 
-export const getAuthService = cache(async () => {
+export const getAuthService = cache(async (): Promise<IAuthService> => {
   const headersList = await headers();
   const session = await auth.api.getSession({ headers: headersList });
 
@@ -61,41 +76,47 @@ export const getAuthService = cache(async () => {
   });
 });
 
-export const getOrgService = cache(async (callbackUrl?: string) => {
-  const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
-  const { actor, session, headers } =
-    await loadUserSession(resolvedCallbackUrl);
+export const getOrgService = cache(
+  async (callbackUrl?: string): Promise<IOrganizationService> => {
+    const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+    const { actor, session, headers } =
+      await loadUserSession(resolvedCallbackUrl);
 
-  return new OrganizationService({
-    serviceExecutor: new AuthenticatedExecutor(),
-    repo: getOrgRepo(),
-    actor,
-    currentSession: session,
-    headers,
-  });
-});
+    return new OrganizationService({
+      serviceExecutor: new AuthenticatedExecutor(),
+      repo: getOrgRepo(),
+      actor,
+      currentSession: session,
+      headers,
+    });
+  }
+);
 
-export const getSubscriptionService = cache(async (callbackUrl?: string) => {
-  const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
-  const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
+export const getSubscriptionService = cache(
+  async (callbackUrl?: string): Promise<ISubscriptionService> => {
+    const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+    const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
 
-  return new SubscriptionService({
-    actor,
-    serviceExecutor: new AuthenticatedExecutor(),
-    headers,
-  });
-});
+    return new SubscriptionService({
+      actor,
+      serviceExecutor: new AuthenticatedExecutor(),
+      headers,
+    });
+  }
+);
 
-export const getInvService = cache(async (callbackUrl?: string) => {
-  const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
-  const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
+export const getInvService = cache(
+  async (callbackUrl?: string): Promise<IInvService> => {
+    const resolvedCallbackUrl = await resolveCallbackUrl(callbackUrl);
+    const { actor, headers } = await loadUserSession(resolvedCallbackUrl);
 
-  return new InvService({
-    serviceExecutor: new AuthenticatedExecutor(),
-    actor,
-    headers,
-  });
-});
+    return new InvService({
+      serviceExecutor: new AuthenticatedExecutor(),
+      actor,
+      headers,
+    });
+  }
+);
 
 const loadUserSession = cache(async (callbackUrl: string) => {
   const headersList = await headers();
@@ -112,7 +133,7 @@ const loadUserSession = cache(async (callbackUrl: string) => {
 });
 
 export const getFeedbackService = cache(
-  async () =>
+  async (): Promise<IFeedbackService> =>
     new FeedbackService({
       repo: new PrismaFeedbackRepository(),
       storage: await getStorageService(),
@@ -121,7 +142,7 @@ export const getFeedbackService = cache(
 );
 
 export const getStorageService = cache(
-  async () =>
+  async (): Promise<IStorage> =>
     new S3Storage({
       client: s3Client,
       executor: new BaseExecutor(),

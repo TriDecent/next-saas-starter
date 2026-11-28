@@ -28,9 +28,7 @@ const searchParamsSchema = z.object({ token: z.string().optional() });
 
 export default async function DangerPage({
   searchParams,
-}: {
-  searchParams: Promise<unknown>;
-}) {
+}: PageProps<'/settings/danger'>) {
   return (
     <Suspense fallback={<SkeletonCard />}>
       <DangerContent searchParams={searchParams} />

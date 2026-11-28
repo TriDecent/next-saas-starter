@@ -8,6 +8,7 @@ import type {
   GetInvitationResult,
   InvMutationResult,
 } from './inv-dtos';
+import type { IInvService } from './IInvService';
 
 type InvServiceDependencies = {
   serviceExecutor: IAuthenticatedExecutor;
@@ -15,7 +16,7 @@ type InvServiceDependencies = {
   headers: Headers;
 };
 
-export class InvService {
+export class InvService implements IInvService {
   private readonly _serviceExecutor: IAuthenticatedExecutor;
   private readonly _actor: User;
   private readonly _headers: Headers;
