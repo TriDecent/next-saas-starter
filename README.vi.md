@@ -10,7 +10,7 @@ Project không chỉ dừng ở authentication cơ bản mà kết hợp nhiều
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.3.5-black?style=flat-square\&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.2.4-149ECA?style=flat-square\&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square\&logo=typescript)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-blue?style=flat-square\&logo=typescript)](https://www.typescriptlang.org/)
 [![Better Auth](https://img.shields.io/badge/Better%20Auth-1.5.2-black?style=flat-square)](https://www.better-auth.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-7.3.0-2D3748?style=flat-square\&logo=prisma)](https://www.prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?style=flat-square\&logo=postgresql)](https://www.postgresql.org/)
@@ -18,15 +18,6 @@ Project không chỉ dừng ở authentication cơ bản mà kết hợp nhiều
 [![pnpm](https://img.shields.io/badge/pnpm-11.17.0-F69220?style=flat-square\&logo=pnpm)](https://pnpm.io/)
 
 **[Live Demo](#demo)** · **[Architecture](#architecture)** · **[Getting Started](#getting-started)**
-
----
-
-## Demo Accounts
-
-| Account        | Email                     | Password           | Purpose                                                                          |
-| ---------      | ------------------------- | ------------------ | -------------------------------------------------------------------------------- |
-| **Admin**      | `sandbox-admin@gmail.com` | `Admin123@`        | User management, role management, impersonation and administrative features      |
-| **Moderator**  | `sandbox-user@gmail.com`  | `User123@`         | Standard user features, account security, organization and subscription workflows|
 
 ---
 
@@ -58,7 +49,8 @@ Các thành phần này được tổ chức thành những application boundari
 * Stripe subscription lifecycle management
 * Transactional email workflows
 * Arcjet request protection và rate limiting
-* Persistence thông qua repository và business logic thông qua service layer
+* Service và repository được tổ chức theo từng feature
+* Lưu trữ ảnh tương thích S3, gửi feedback và export dữ liệu user
 
 ---
 
@@ -69,6 +61,7 @@ Các thành phần này được tổ chức thành những application boundari
 * Email/password authentication
 * GitHub OAuth
 * Discord OAuth
+* Các nhà cung cấp social sign-in khác
 * Account linking
 * Email verification
 * Password reset
@@ -111,6 +104,16 @@ Các thành phần này được tổ chức thành những application boundari
 * User impersonation
 * Kiểm soát thời gian impersonation
 * Permission-based administrative actions
+* Export user có kiểm tra quyền, stream thành ZIP với các định dạng JSON, JSON Lines (`.txt`) hoặc CSV
+
+Endpoint export là `GET /api/export/users?type=json` (cũng hỗ trợ `txt` hoặc `csv`). API trả về `users-export.zip` chứa file `users-export.<type>`; dữ liệu được đọc và serialize theo luồng thay vì nạp toàn bộ vào bộ nhớ.
+
+### Profile, Feedback & Storage
+
+* Chỉnh sửa profile và upload avatar
+* Gửi feedback về bug, UI/UX, ý kiến chung hoặc feature request
+* Đính kèm ảnh tùy chọn trong feedback
+* Lưu trữ object tương thích S3 (hiện cấu hình Cloudflare R2), dùng signed URL để upload và download
 
 ### Subscriptions & Billing
 
@@ -128,22 +131,22 @@ Các thành phần này được tổ chức thành những application boundari
 
 ## Architecture
 
-Application sử dụng **feature-driven architecture với các ranh giới rõ ràng giữa application services, infrastructure và authorization**.
+Application sử dụng **feature-driven architecture**. UI, actions, services và repositories được nhóm theo domain; infrastructure dùng chung đảm nhận việc khởi tạo service, execution boundary và tích hợp external service.
 
 ```text
 src/
 ├── app/              # Next.js routes, layouts và API handlers
-├── features/         # Feature-specific UI và actions
-├── services/         # Application services và business logic
-├── infrastructure/   # Repositories và external integrations
-├── lib/              # Auth, authorization, security và configuration
-├── shared/            # Reusable UI, schemas, hooks và utilities
-└── store/             # Client-side application state
+├── features/         # Domain UI, actions, services và repositories
+├── infrastructure/   # Service composition và execution boundaries
+├── lib/              # Auth, security, provider clients và configuration
+├── shared/           # Reusable UI, schemas, hooks và utilities
+├── hooks/            # React hooks dùng chung
+└── generated/        # Prisma client được generate
 ```
 
 ### Request Flow
 
-Application flow được tổ chức quanh các boundary rõ ràng:
+Application flow giữ authorization và chi tiết tích hợp phía sau các boundary rõ ràng:
 
 ```text
 ┌────────────────────────────┐
@@ -157,20 +160,16 @@ Application flow được tổ chức quanh các boundary rõ ràng:
 └─────────────┬──────────────┘
               ↓
 ┌────────────────────────────┐
-│ Authenticated Executor     │
-│ Authorization Boundary     │
+│ Feature Service            │
+│ Policy / Executor          │
 └─────────────┬──────────────┘
               ↓
 ┌────────────────────────────┐
-│ Service                    │
-│ Business Logic             │
+│ Feature Repository /       │
+│ External Integration       │
 └─────────────┬──────────────┘
               ↓
-┌────────────────────────────┐
-│ Repository                 │
-└─────────────┬──────────────┘
-              ↓
-       PostgreSQL / Stripe / Resend
+   PostgreSQL / Stripe / Resend / R2
 ```
 
 ### Architectural Decisions
@@ -193,33 +192,20 @@ features/
 
 Cách tổ chức này giữ UI và actions liên quan đến một feature ở gần nhau, đồng thời giúp các application area lớn dễ quản lý hơn.
 
-#### Service layer
+#### Services và repositories theo feature
 
-Các application workflows được xử lý thông qua các service riêng biệt:
-
-```text
-services/
-├── auth/
-├── user/
-├── organization/
-└── subscription/
-```
-
-Điều này giúp route handlers và UI components không trở thành nơi chứa business logic chính của application.
-
-#### Repository layer
-
-Database access được cô lập phía sau repositories:
+Application workflows và persistence adapters nằm cùng feature sở hữu chúng:
 
 ```text
-infrastructure/repositories/
-├── user/
-├── organization/
-├── invitation/
-└── subscription/
+features/
+├── auth/server/
+├── user/server/      và user/repo/
+├── organizations/server/ và organizations/repo/
+├── subscription/server/ và subscription/repo/
+└── feedback/server/  và feedback/repo/
 ```
 
-Nhờ đó, service không cần phụ thuộc trực tiếp vào chi tiết triển khai persistence.
+Business logic không nằm trong route handlers hoặc UI components, trong khi domain logic và persistence contracts vẫn gần nhau theo từng feature. `src/infrastructure` khởi tạo service và cung cấp execution boundaries; repositories của feature được lưu cùng feature tương ứng.
 
 #### Explicit authorization boundary
 
@@ -382,6 +368,7 @@ Subscription lifecycle cũng được kết nối với transactional email work
 | **ORM**                | Prisma 7.3.0 với PostgreSQL driver adapter |
 | **Payments**           | Stripe 20                                  |
 | **Email**              | Resend, React Email                        |
+| **Object Storage**     | S3-compatible storage (Cloudflare R2)      |
 | **Tables**             | TanStack Table                             |
 | **State Management**   | Redux Toolkit, Zustand                     |
 | **UI Utilities**       | React Icons, Lucide React, Sonner          |
@@ -402,41 +389,33 @@ src/
 │   ├── auth/
 │   ├── authorization/
 │   ├── admin/
+│   ├── user/ (profile, API và export)
+│   ├── feedback/
+│   ├── storage/
 │   ├── organizations/
 │   ├── invitations/
 │   ├── subscription/
-│   ├── settings/
 │   └── email/
 │
-├── services/
-│   ├── auth/
-│   ├── user/
-│   ├── organization/
-│   ├── subscription/
-│   └── executor/
-│
 ├── infrastructure/
-│   └── repositories/
-│       ├── user/
-│       ├── organization/
-│       ├── invitation/
-│       └── subscription/
+│   ├── composition/
+│   └── executors/
 │
 ├── lib/
 │   ├── auth/
-│   ├── casl/
 │   ├── arcjet/
 │   ├── stripe/
+│   ├── s3/
 │   └── env/
 │
 ├── shared/
 │   ├── components/
-│   ├── hooks/
 │   ├── schema/
 │   ├── context/
 │   └── utils/
 │
-└── store/
+├── hooks/
+└── generated/prisma/
 ```
 
 ---
@@ -451,10 +430,10 @@ src/
 
 The project provides two sandbox accounts for reviewers to test different permission levels.
 
-| Account        | Email                     | Password           | Purpose                                                                          |
-| ---------      | ------------------------- | ------------------ | -------------------------------------------------------------------------------- |
-| **Admin**      | `sandbox-admin@gmail.com` | `Admin123@`        | User management, role management, impersonation và các administrative features   |
-| **Moderator**  | `sandbox-user@gmail.com`  | `User123@`         | Standard user features, account security, organization và subscription workflows |
+| Account        | Email                              | Password   | Purpose                                                                    |
+| ---------      | ---------------------------------- | ---------- | -------------------------------------------------------------------------- |
+| **Admin**      | `sandbox-admin@tridecent.me`       | `Test123@` | User management, roles, impersonation và các administrative features      |
+| **Moderator**  | `sandbox-moderator@tridecent.me`   | `Test123@` | Account security, organization và subscription workflows                   |
 
 > **Note:** These accounts are provided exclusively for demonstration and testing purposes. They contain no sensitive personal data and must not be used for production purposes.
 
@@ -470,13 +449,14 @@ The project provides two sandbox accounts for reviewers to test different permis
 * Stripe account
 * Resend account
 * Arcjet account
-* GitHub và/hoặc Discord OAuth applications
+* OAuth applications cho các provider muốn bật
+* Cloudflare R2 (hoặc object storage tương thích S3 khác)
 
 ### Installation
 
 ```bash
-git clone https://github.com/your-username/identity-hub.git
-cd identity-hub
+git clone https://github.com/TriDecent/next-saas-starter.git
+cd next-saas-starter
 pnpm install
 ```
 
@@ -501,9 +481,17 @@ GITHUB_CLIENT_SECRET=
 
 DISCORD_CLIENT_ID=
 DISCORD_CLIENT_SECRET=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+X_CLIENT_ID=
+X_CLIENT_SECRET=
 
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
+
+SUDO_CLIENT_ACTION_PUBLIC_KEY=
+SUDO_CLIENT_ACTION_PRIVATE_KEY=
+ISSUER=
 
 STRIPE_SECRET_KEY=
 STRIPE_PUBLISHABLE_KEY=
@@ -521,6 +509,14 @@ STRIPE_ENTERPRISE_SUBSCRIPTION_YEARLY_PRICE_ID=
 PASSKEY_RP_ID=
 PASSKEY_RP_NAME=
 PASSKEY_ORIGIN=
+
+R2_TOKEN_VALUE=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_ENDPOINT=
+R2_BUCKET_NAME=
+R2_UPLOAD_URL_EXPIRES_IN_SECONDS=
+R2_DOWNLOAD_URL_EXPIRES_IN_SECONDS=
 ```
 
 </details>
@@ -573,8 +569,7 @@ Identity Hub được xây dựng để khám phá các bài toán engineering x
 Project thể hiện:
 
 * Feature-oriented application organization
-* Service-layer business logic
-* Repository-based persistence
+* Services và repositories được tổ chức theo từng feature
 * Authentication với nhiều identity mechanisms
 * Server-side authorization với CASL
 * Multi-tenant organization modeling
@@ -583,8 +578,10 @@ Project thể hiện:
 * Time-limited elevated authorization
 * Stripe subscription lifecycle integration
 * Transactional email workflows
+* S3-compatible image storage và feedback workflows
+* Export user có phân quyền, stream thành ZIP (JSON, JSON Lines và CSV)
 * Request protection và rate limiting
-* Separation giữa framework, business logic, persistence và external integrations
+* Tách biệt framework, domain, persistence và external integrations
 
 Mục tiêu chính không chỉ là xây dựng các authentication screens, mà là thiết kế một application foundation trong đó identity, permissions, tenancy và billing có thể phát triển mà không bị coupling quá chặt với nhau.
 

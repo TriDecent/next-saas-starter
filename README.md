@@ -10,7 +10,7 @@ The project goes beyond basic authentication by combining multiple authenticatio
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.3.5-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.2.4-149ECA?style=flat-square&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Better Auth](https://img.shields.io/badge/Better%20Auth-1.5.2-black?style=flat-square)](https://www.better-auth.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-7.3.0-2D3748?style=flat-square&logo=prisma)](https://www.prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?style=flat-square&logo=postgresql)](https://www.postgresql.org/)
@@ -23,10 +23,14 @@ The project goes beyond basic authentication by combining multiple authenticatio
 
 ## Demo Accounts
 
-| Account        | Email                             | Password           | Purpose                                                                          |
-| ---------      | -------------------------         | ------------------ | -------------------------------------------------------------------------------- |
-| **Admin**      | `sandbox-admin@tridecent.me`      | `Test123@`         | User management, role management, impersonation and administrative features      |
-| **Moderator**  | `sandbox-moderator@tridecent.me`  | `Test123@`         | Standard user features, account security, organization and subscription workflows|
+Try the live demo using either sandbox account:
+
+| Account        | Email                            | Password   | Purpose                                                    |
+| -------------- | -------------------------------- | ---------- | ---------------------------------------------------------- |
+| **Admin**      | `sandbox-admin@tridecent.me`     | `Test123@` | User management, roles, impersonation, and admin features  |
+| **Moderator**  | `sandbox-moderator@tridecent.me` | `Test123@` | Account security, organizations, and subscriptions         |
+
+> These accounts are for demonstration and testing only; do not use them in production.
 
 ---
 
@@ -58,7 +62,8 @@ These concerns are implemented as separate application boundaries while still wo
 - Stripe subscription lifecycle management
 - Transactional email workflows
 - Arcjet request protection and rate limiting
-- Repository-based persistence and service layer business logic
+- Feature-scoped services and repositories
+- S3-compatible image storage, feedback submission, and user data exports
 
 ---
 
@@ -69,6 +74,7 @@ These concerns are implemented as separate application boundaries while still wo
 - Email/password authentication
 - GitHub OAuth
 - Discord OAuth
+- Additional social sign-in providers
 - Account linking
 - Email verification
 - Password reset
@@ -111,6 +117,16 @@ These concerns are implemented as separate application boundaries while still wo
 - User impersonation
 - Controlled impersonation duration
 - Permission-based administrative actions
+- Permission-protected user exports in JSON, JSON Lines (`.txt`), or CSV format, streamed into a ZIP download
+
+The export endpoint is `GET /api/export/users?type=json` (also accepts `txt` or `csv`). It returns `users-export.zip` containing `users-export.<type>`; records are fetched and serialized incrementally rather than assembled into one in-memory file.
+
+### Profiles, Feedback & Storage
+
+- Profile editing and avatar uploads
+- Feedback submission for bugs, UI/UX, general feedback, and feature requests
+- Optional image attachments for feedback
+- S3-compatible object storage (Cloudflare R2 in the current configuration) using signed upload and download URLs
 
 ### Subscriptions & Billing
 
@@ -128,22 +144,22 @@ These concerns are implemented as separate application boundaries while still wo
 
 ## Architecture
 
-The application uses a **feature-driven architecture with explicit service, infrastructure, and authorization boundaries**.
+The application uses a **feature-driven architecture**. UI, actions, services, and repositories are grouped by domain; shared infrastructure provides service composition, execution boundaries, and external integrations.
 
 ```text
 src/
 ├── app/              # Next.js routes, layouts, and API handlers
-├── features/         # Feature-specific UI and actions
-├── services/         # Application services and business logic
-├── infrastructure/   # Repositories and external integrations
-├── lib/              # Auth, authorization, security, and configuration
+├── features/         # Domain UI, actions, services, and repositories
+├── infrastructure/   # Service composition and execution boundaries
+├── lib/              # Auth, security, provider clients, and configuration
 ├── shared/           # Reusable UI, schemas, hooks, and utilities
-└── store/            # Client-side application state
+├── hooks/            # Shared React hooks
+└── generated/        # Generated Prisma client
 ```
 
 ### Request Flow
 
-The main application flow is structured around explicit boundaries:
+The main application flow keeps authorization and integration details behind explicit boundaries:
 
 ```text
 ┌────────────────────────────┐
@@ -157,21 +173,16 @@ The main application flow is structured around explicit boundaries:
 └─────────────┬──────────────┘
               ↓
 ┌────────────────────────────┐
-│ Authenticated Executor     │
-│ Authorization Boundary     │
+│ Feature Service            │
+│ Policy / Executor          │
 └─────────────┬──────────────┘
               ↓
 ┌────────────────────────────┐
-│ Service                    │
-│ Business Logic             │
+│ Feature Repository /       │
+│ External Integration       │
 └─────────────┬──────────────┘
               ↓
-┌────────────────────────────┐
-│ Repository                 │
-│                            │
-└─────────────┬──────────────┘
-              ↓
-      PostgreSQL / Stripe / Resend
+   PostgreSQL / Stripe / Resend / R2
 ```
 
 ### Architectural Decisions
@@ -194,33 +205,20 @@ features/
 
 This keeps feature-specific UI and actions close together and makes large application areas easier to navigate.
 
-#### Service layer
+#### Feature-scoped services and repositories
 
-Application workflows are implemented through dedicated services:
-
-```text
-services/
-├── auth/
-├── user/
-├── organization/
-└── subscription/
-```
-
-This prevents route handlers and UI components from becoming the primary location for business rules.
-
-#### Repository layer
-
-Database access is isolated behind repositories:
+Application workflows and persistence adapters live alongside their owning features:
 
 ```text
-infrastructure/repositories/
-├── user/
-├── organization/
-├── invitation/
-└── subscription/
+features/
+├── auth/server/
+├── user/server/      and user/repo/
+├── organizations/server/ and organizations/repo/
+├── subscription/server/ and subscription/repo/
+└── feedback/server/  and feedback/repo/
 ```
 
-Services therefore do not need to know how persistence is implemented internally.
+This keeps business rules out of route handlers and UI components while keeping domain logic and persistence contracts close to each feature. `src/infrastructure` composes services and provides execution boundaries; feature repositories are stored with their respective features.
 
 #### Explicit authorization boundary
 
@@ -381,6 +379,7 @@ Subscription lifecycle events are also connected to transactional email template
 | **ORM** | Prisma 7.3.0 with PostgreSQL driver adapter |
 | **Payments** | Stripe 20 |
 | **Email** | Resend, React Email |
+| **Object Storage** | S3-compatible storage (Cloudflare R2) |
 | **Tables** | TanStack Table |
 | **State Management** | Redux Toolkit, Zustand |
 | **UI Utilities** | React Icons, Lucide React, Sonner |
@@ -401,41 +400,33 @@ src/
 │   ├── auth/
 │   ├── authorization/
 │   ├── admin/
+│   ├── user/ (profile, API, and export)
+│   ├── feedback/
+│   ├── storage/
 │   ├── organizations/
 │   ├── invitations/
 │   ├── subscription/
-│   ├── settings/
 │   └── email/
 │
-├── services/
-│   ├── auth/
-│   ├── user/
-│   ├── organization/
-│   ├── subscription/
-│   └── executor/
-│
 ├── infrastructure/
-│   └── repositories/
-│       ├── user/
-│       ├── organization/
-│       ├── invitation/
-│       └── subscription/
+│   ├── composition/
+│   └── executors/
 │
 ├── lib/
 │   ├── auth/
-│   ├── casl/
 │   ├── arcjet/
 │   ├── stripe/
+│   ├── s3/
 │   └── env/
 │
 ├── shared/
 │   ├── components/
-│   ├── hooks/
 │   ├── schema/
 │   ├── context/
 │   └── utils/
 │
-└── store/
+├── hooks/
+└── generated/prisma/
 ```
 
 ---
@@ -445,17 +436,6 @@ src/
 ### Live Demo
 
 > <https://saas.tridecent.me/>
-
-### Test Accounts
-
-The project provides two sandbox accounts for reviewers to test different permission levels.
-
-| Account        | Email                     | Password           | Purpose                                                                          |
-| ---------      | ------------------------- | ------------------ | -------------------------------------------------------------------------------- |
-| **Admin**      | `sandbox-admin@gmail.com` | `Admin123@`        | User management, role management, impersonation and administrative features      |
-| **Moderator**  | `sandbox-user@gmail.com`  | `User123@`         | Standard user features, account security, organization and subscription workflows|
-
-> **Note:** These accounts are provided exclusively for demonstration and testing purposes. They contain no sensitive personal data and must not be used for production purposes.
 
 ---
 
@@ -469,13 +449,14 @@ The project provides two sandbox accounts for reviewers to test different permis
 - Stripe account
 - Resend account
 - Arcjet account
-- GitHub and/or Discord OAuth applications
+- OAuth applications for the providers you want to enable
+- Cloudflare R2 (or another S3-compatible object storage service)
 
 ### Installation
 
 ```bash
-git clone https://github.com/your-username/identity-hub.git
-cd identity-hub
+git clone https://github.com/TriDecent/next-saas-starter.git
+cd next-saas-starter
 pnpm install
 ```
 
@@ -500,9 +481,17 @@ GITHUB_CLIENT_SECRET=
 
 DISCORD_CLIENT_ID=
 DISCORD_CLIENT_SECRET=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+X_CLIENT_ID=
+X_CLIENT_SECRET=
 
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
+
+SUDO_CLIENT_ACTION_PUBLIC_KEY=
+SUDO_CLIENT_ACTION_PRIVATE_KEY=
+ISSUER=
 
 STRIPE_SECRET_KEY=
 STRIPE_PUBLISHABLE_KEY=
@@ -520,6 +509,14 @@ STRIPE_ENTERPRISE_SUBSCRIPTION_YEARLY_PRICE_ID=
 PASSKEY_RP_ID=
 PASSKEY_RP_NAME=
 PASSKEY_ORIGIN=
+
+R2_TOKEN_VALUE=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_ENDPOINT=
+R2_BUCKET_NAME=
+R2_UPLOAD_URL_EXPIRES_IN_SECONDS=
+R2_DOWNLOAD_URL_EXPIRES_IN_SECONDS=
 ```
 
 </details>
@@ -568,8 +565,7 @@ Identity Hub was built to explore the engineering problems surrounding identity 
 The project demonstrates:
 
 - Feature-oriented application organization
-- Service-layer business logic
-- Repository-based persistence
+- Feature-scoped services and repository-based persistence
 - Authentication with multiple identity mechanisms
 - Server side authorization with CASL
 - Multi-tenant organization modeling
@@ -577,8 +573,10 @@ The project demonstrates:
 - Security-sensitive re-authentication
 - Stripe subscription lifecycle integration
 - Transactional email workflows
+- S3-compatible image storage and feedback workflows
+- Permission-protected, streaming user exports (JSON, JSON Lines, and CSV inside a ZIP archive)
 - Request protection and rate limiting
-- Separation of framework, business, persistence, and integration concerns
+- Separation of framework, domain, persistence, and integration concerns
 
 The primary goal is not simply to implement authentication screens, but to design an application foundation where identity, permissions, tenancy, and billing can evolve without becoming tightly coupled.
 
