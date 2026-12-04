@@ -23,7 +23,7 @@ export function SubscriptionPlans({
   return (
     <Tabs defaultValue={'monthly'} className='w-full space-y-6'>
       <div className='flex flex-col items-center gap-2'>
-        <TabsList variant={'line'} className='flex flex-row!'>
+        <TabsList variant={'line'}>
           {billingCycles.map(cycle => (
             <TabsTrigger key={cycle.name} value={cycle.name}>
               {cycle.title}
